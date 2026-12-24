@@ -96,7 +96,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
           <button class="primary" id="go">המרה</button>
           <label class="btn">⬆ פתיחת קובץ microbitext.json<input type="file" id="openFile" accept=".json" hidden></label>
         </div>
-        <p class="muted" style="margin:8px 0 0">מדביקים את הכתובת שמדביקים גם ב-MakeCode (מאגר ב-GitHub). הממיר קורא את הלבנים, את התרגומים ואת הקוד.</p>
+        <p class="muted" style="margin:8px 0 0">מדביקים כתובת של מאגר ב-GitHub, או שורה מ-pxt.json כמו <span class="ltr">github:dfrobot/pxt-maqueen#v1.7.17</span>. הממיר קורא את הלבנים, את התרגומים ואת הקוד.</p>
         <div id="convMsg"></div>
       </div>
       <div id="editor" class="hide">
@@ -1117,7 +1117,11 @@ function show(t) {
 
 /* ---------- reading a MakeCode extension from GitHub ---------- */
 function rawBase(u) {
-  u = u.trim().replace(/\.git$/, '');
+  /* a whole line from pxt.json also works: "maqueen": "github:dfrobot/pxt-maqueen#v1.7.17", */
+  u = u.trim().replace(/^"[^"]*"\s*:\s*/, '').replace(/^["']|["',\s]+$/g, '').replace(/\.git$/, '');
+  /* the way pxt.json writes it: github:owner/repo#v1.2.3 (also owner/repo) */
+  const g = u.match(/^(?:github:)?([\w-]+)\/([\w.-]+?)(?:#([\w.\/-]+))?$/i);
+  if (g) return 'https://raw.githubusercontent.com/' + g[1] + '/' + g[2] + '/' + (g[3] || 'HEAD');
   if (!/^https?:\/\//.test(u)) u = 'https://' + u.replace(/^\/+/, '');
   let m = u.match(/^https?:\/\/(?:www\.)?github\.com\/([^\/]+)\/([^\/?#]+)(?:\/(?:tree|blob)\/([^\/?#]+)(\/[^?#]*)?)?/i);
   if (m) return 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/' + (m[3] || 'HEAD') + (m[4] || '').replace(/\/(pxt\.json)?$/, '');
@@ -1158,6 +1162,11 @@ $('go').onclick = async () => {
     const r = await readExtension(u);
     const status = {}, notes = {};
     for (const b of r.report.blocks) { status[b.id] = b.status; notes[b.id] = b.notes; }
+    /* a block the app would refuse is marked ❌ and left out */
+    for (const b of r.ext.blocks) {
+      try { EXTCHECK.clean(Object.assign({}, r.ext, {blocks: [b]})); }
+      catch (err) { status[b.id] = 'fail'; notes[b.id] = [whyBad(err.message)].concat(notes[b.id] || []); const rb = r.report.blocks.find(x => x.id === b.id); if (rb) rb.status = 'fail'; }
+    }
     cur = {ext: r.ext, report: r.report, status, notes, include: new Set(r.report.blocks.filter(b => b.status !== 'fail').map(b => b.id))};
     let m = 'נקראו ' + r.report.blocks.length + ' לבנים' + (r.report.langs.length ? ', עם תרגום ל: ' + r.report.langs.join(', ') : ', בלי תרגומים (הטקסט באנגלית)') + '.';
     if (r.report.cpp.length) m += '<br>⚠️ יש בהרחבה קוד C++ (' + H(r.report.cpp.join(', ')) + '). לבנים שתלויות בו לא יעבדו.';
@@ -1176,6 +1185,37 @@ $('openFile').onchange = async ev => {
     msg('convMsg', 'נפתח הקובץ "' + H(tx(r.ok[0].name)) + '".' + (r.ok.length > 1 ? ' יש בו ' + r.ok.length + ' הרחבות, נפתחה הראשונה.' : ''), 'ok');
   } catch (e) { msg('convMsg', 'הקובץ לא נפתח: ' + H(e.message), 'err'); }
 };
+/* the app's reasons, in words */
+function whyBad(m) {
+  const k = String(m).replace(/^[\w]+: /, '');
+  const w = [[/ args$/, 'יש יותר מ-8 קלטים (התוכנה מקבלת עד 8)'], [/ options$/, 'יש ברשימה יותר מ-30 אפשרויות'], [/ option$/, 'אפשרות ברשימה לא תקינה'],
+    [/ text %\d+$/, 'בטקסט חסר אחד הקלטים (%1, %2…)'], [/ text$/, 'חסר טקסט'], [/ code$/, 'הקוד של הלבנה ארוך מדי או חסר'], [/ kind$/, 'סוג לבנה לא מוכר'],
+    [/^block id$/, 'מזהה לבנה כפול או לא תקין'], [/ arg$/, 'קלט לא תקין'], [/^helper$/, 'קוד ה-Python ארוך מדי (עד 30,000 תווים)'], [/^id$/, 'המזהה צריך להיות באנגלית קטנה, בלי רווחים'], [/^name$/, 'חסר שם']];
+  for (const [re, t] of w) if (re.test(k)) { const b = /^([a-z0-9_]+) /.exec(k); return t + (b && !/^block id/.test(k) ? ' (הלבנה ' + b[1] + ')' : ''); }
+  return k;
+}
+/* only the Python that the ticked blocks need goes to the micro:bit */
+function prune(py, blocks) {
+  const chunks = [];
+  for (const ln of py.split('\n')) { if (!chunks.length || /^\S/.test(ln)) chunks.push([ln]); else chunks[chunks.length - 1].push(ln); }
+  const info = chunks.map(c => {
+    const t = c.join('\n'), h = c[0];
+    let m;
+    if ((m = /^def\s+(\w+)/.exec(h))) return {t, def: m[1]};
+    if ((m = /^import\s+(\w+)/.exec(h))) return {t, mod: m[1]};
+    if ((m = /^from\s+\S+\s+import/.exec(h))) return {t, keep: true};
+    if ((m = /^(\w+)\s*=/.exec(h))) return {t, def: m[1]};
+    return {t, keep: true};
+  });
+  const need = new Set();
+  let text = blocks.map(b => b.code + ' ' + (b.sim || '')).join('\n') + '\n' + info.filter(x => x.keep).map(x => x.t).join('\n');
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const x of info) if (x.def && !need.has(x) && new RegExp('\\b' + x.def + '\\b').test(text)) { need.add(x); text += '\n' + x.t; changed = true; }
+  }
+  const kept = info.filter(x => x.keep || need.has(x) || (x.mod && new RegExp('\\b' + x.mod + '\\.').test(text)));
+  return {py: kept.map(x => x.t).join('\n'), kept: kept.filter(x => x.def).length, all: info.filter(x => x.def).length};
+}
 function openExt(ext) {
   const status = {}, notes = {};
   for (const b of ext.blocks) { status[b.id] = 'ok'; notes[b.id] = []; }
@@ -1230,28 +1270,32 @@ function finalExt() {
   e.name = nm; e.description = Object.keys(ds).length ? ds : '';
   e.id = $('eId').value.trim().toLowerCase(); e.icon = $('eIcon').value.trim() || '🧩'; e.colour = $('eColour').value;
   e.tags = $('eTag').value ? [$('eTag').value] : [];
-  e.helper = $('helper').value;
   e.blocks = e.blocks.filter(b => cur.include.has(b.id));
   if (!e.blocks.length) throw new Error('לא סומנה אף לבנה');
+  const pr = prune($('helper').value, e.blocks);
+  e.helper = pr.py;
+  cur.pruned = pr;
   e.version = (Number(cur.ext.version) || 1);
-  const c = EXTCHECK.clean(e);
+  let c;
+  try { c = EXTCHECK.clean(e); } catch (err) { throw new Error(whyBad(err.message) + '. אפשר להוריד את הסימון ✓ מהלבנה הזאת.'); }
   if (e.source) c.source = String(e.source).slice(0, 300);
   return c;
 }
+const prunedNote = () => cur.pruned && cur.pruned.kept < cur.pruned.all ? ' נכנסו רק ' + cur.pruned.kept + ' מתוך ' + cur.pruned.all + ' פונקציות, אלה שהלבנות המסומנות צריכות.' : '';
 function withExt(fn) { return async () => { try { await fn(finalExt()); } catch (err) { msg('saveMsg', 'יש בעיה: ' + H(err.message), 'err'); } }; }
 $('dl').onclick = withExt(async e => {
   const blob = new Blob([JSON.stringify({microbitext: 1, version: new Date().toISOString().slice(0, 10), extensions: [e]}, null, 1)], {type: 'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'microbitext.json'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  msg('saveMsg', 'הקובץ נשמר.', 'ok');
+  msg('saveMsg', 'הקובץ נשמר.' + prunedNote(), 'ok');
 });
 $('submit').onclick = withExt(async e => {
   await addDoc(collection(db, 'pending'), {ext: JSON.stringify(e), name: tx(e.name), id: e.id, by: me.email.toLowerCase(), at: serverTimestamp()});
-  msg('saveMsg', 'נשלח לאישור. כשהמפתח יאשר, ההרחבה תופיע בגלריה.', 'ok');
+  msg('saveMsg', 'נשלח לאישור. כשהמפתח יאשר, ההרחבה תופיע בגלריה.' + prunedNote(), 'ok');
 });
 $('publish').onclick = withExt(async e => {
   const g = await publish(e);
-  msg('saveMsg', 'ההרחבה "' + H(tx(e.name)) + '" פורסמה. בגלריה יש עכשיו ' + g.extensions.length + ' הרחבות.', 'ok');
+  msg('saveMsg', 'ההרחבה "' + H(tx(e.name)) + '" פורסמה. בגלריה יש עכשיו ' + g.extensions.length + ' הרחבות.' + prunedNote(), 'ok');
 });
 
 /* ---------- the gallery (only the developer writes it) ---------- */
