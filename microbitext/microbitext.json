@@ -6,8 +6,475 @@
   "ar": "إضافات EV3KIDS لـ M-micro:bit",
   "es": "Extensiones EV3KIDS para M-micro:bit"
  },
- "version": "2026-12-24",
+ "version": "2026-12-24b",
  "extensions": [
+  {
+   "id": "robot",
+   "version": 1,
+   "icon": "🤖",
+   "colour": "#D0402F",
+   "tags": [
+    "motors",
+    "sensors"
+   ],
+   "name": {
+    "en": "Robot",
+    "he": "רובוט",
+    "ar": "روبوت",
+    "es": "Robot"
+   },
+   "description": {
+    "en": "The same blocks for 14 robot cars: Cutebot, Maqueen, Tiny:bit, Robotbit and more. Choose your robot in the first block. Kittenbot MiniLFR talks to the micro:bit over pins P0 and P1, so use it with \"Save to micro:bit\".",
+    "he": "אותן לבנים ל-14 מכוניות רובוט: Cutebot, ‏Maqueen, ‏Tiny:bit, ‏Robotbit ועוד. בוחרים את הרובוט בלבנה הראשונה. ‏Kittenbot MiniLFR מדבר עם ה-micro:bit דרך היציאות P0 ו-P1, ולכן משתמשים בו עם \"שמירה במיקרוביט\".",
+    "ar": "الأوامر نفسها لـ 14 سيارة روبوت: Cutebot وMaqueen وTiny:bit وRobotbit وغيرها. اختاروا الروبوت في الأمر الأول. ‏Kittenbot MiniLFR يتحدث مع micro:bit عبر المنفذين P0 وP1، لذا استعملوه مع \"حفظ في المايكروبت\".",
+    "es": "Los mismos bloques para 14 coches robot: Cutebot, Maqueen, Tiny:bit, Robotbit y más. Elige tu robot en el primer bloque. Kittenbot MiniLFR habla con la micro:bit por los pines P0 y P1, así que úsalo con \"Guardar en la micro:bit\"."
+   },
+   "helper": "import machine\nimport neopixel\n_rbnp = [None, 0]\ndef _rb_sr04(t, e):\n  t.write_digital(0)\n  t.write_digital(1)\n  t.write_digital(0)\n  d = machine.time_pulse_us(e, 1, 25000)\n  return d * 10 // 582 if d > 0 else 0\ndef _rb_np_init(p, n):\n  _rbnp[0] = neopixel.NeoPixel(p, n)\n  _rbnp[1] = n\ndef _rb_np(r, g, b):\n  s = _rbnp[0]\n  if s is not None:\n    for i in range(_rbnp[1]):\n      s[i] = (r, g, b)\n    s.show()\ndef _rb_servo(p, a):\n  a = max(0, min(180, int(a)))\n  p.set_analog_period(20)\n  p.write_analog(26 + a * 102 // 180)\ndef _rb_pca(a, ch, off):\n  off = max(0, min(4095, int(off)))\n  i2c.write(a, bytes([6 + 4 * ch, 0, 0, off & 255, off >> 8]))\ndef _rb_pca_init(a):\n  i2c.write(a, bytes([0, 0]))\n  i2c.write(a, bytes([0]))\n  old = i2c.read(a, 1)[0]\n  i2c.write(a, bytes([0, (old & 0x7F) | 0x10]))\n  i2c.write(a, bytes([0xFE, 121]))\n  i2c.write(a, bytes([0, old]))\n  sleep(5)\n  i2c.write(a, bytes([0, old | 0xA1]))\n  for c in range(16):\n    _rb_pca(a, c, 0)\ndef _rb_u8(a, reg):\n  i2c.write(a, bytes([reg]))\n  return i2c.read(a, 1)[0]\ndef _rb_dpins(*ps):\n  for p in ps:\n    p.set_pull(p.NO_PULL)\n_rbd = [0]\ndef _rb_c(v, m=100):\n  return max(-m, min(m, int(v)))\ndef _rb_go(l, r):\n  if l or r:\n    d = _rbd[0] // 2\n    l = _rb_c(l - d)\n    r = _rb_c(r + d)\n  _rb_motors(l, r)\ndef _rb_drive(s):\n  s = _rb_c(s)\n  _rb_go(s, s)\ndef _rb_steer(t, s):\n  s = _rb_c(s)\n  t = _rb_c(t, 200)\n  if t < 0:\n    _rb_go(s * (100 + t) // 100, s)\n  else:\n    _rb_go(s, s * (100 - t) // 100)\ndef _rb_tank(l, r):\n  _rb_go(_rb_c(l), _rb_c(r))\ndef _rb_stop():\n  _rb_motors(0, 0)\ndef _rb_drift(d):\n  _rbd[0] = _rb_c(d, 50)\ndef _rb_seen(k):\n  return bool(_rb_line()[k])\ndef _rb_cm():\n  d = _rb_dist()\n  return d if d > 0 else 0\n",
+   "helpers": {
+    "cutebot": "def _rb_init():\n  _rb_np_init(pin15, 2)\n  _rb_dpins(pin13, pin14)\ndef _rb_motors(l, r):\n  i2c.write(0x10, bytes([1, 2 if l > 0 else 1, min(100, abs(l)), 0]))\n  i2c.write(0x10, bytes([2, 2 if r > 0 else 1, min(100, abs(r)), 0]))\ndef _rb_color(r, g, b):\n  i2c.write(0x10, bytes([4, r, g, b]))\n  i2c.write(0x10, bytes([8, r, g, b]))\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return _rb_sr04(pin8, pin12)\ndef _rb_line():\n  return (pin13.read_digital() == 0, False, pin14.read_digital() == 0)\ndef _rb_arm(i, p):\n  _rb_servo(pin2 if i else pin1, 45 + int(p) * 90 // 100)\n",
+    "cutebotpro": "def _rb_init():\n  _rb_np_init(pin15, 8)\ndef _rb_w(w, s):\n  if s == 0:\n    d, v = 1, 200\n  elif s > 0:\n    d, v = 1, min(100, s)\n  else:\n    d, v = 0, min(100, -s)\n  i2c.write(0x10, bytes([0x99, 0x01, w, d, v, 0, 0x88]))\ndef _rb_motors(l, r):\n  _rb_w(1, l)\n  _rb_w(2, r)\ndef _rb_color(r, g, b):\n  i2c.write(0x10, bytes([0x99, 0x0F, 0x03, r, g, b, 0x88]))\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return _rb_sr04(pin8, pin12)\ndef _rb_line():\n  i2c.write(0x10, bytes([0x99, 0x12, 0, 0, 0, 0, 0x88]))\n  v = i2c.read(0x10, 1)[0]\n  return (v & 3, False, v & 12)\ndef _rb_arm(i, p):\n  pass\n",
+    "maqueen": "def _rb_init():\n  _rb_np_init(pin15, 4)\n  _rb_dpins(pin13, pin14)\ndef _rb_m(i, s):\n  i2c.write(0x10, bytes([i, 0 if s > 0 else 1, min(255, abs(s) * 255 // 100)]))\ndef _rb_motors(l, r):\n  _rb_m(0, l)\n  _rb_m(2, r)\ndef _rb_color(r, g, b):\n  on = 1 if r > 15 or g > 15 or b > 15 else 0\n  pin8.write_digital(on)\n  pin12.write_digital(on)\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return _rb_sr04(pin1, pin2)\ndef _rb_line():\n  return (pin13.read_digital() == 0, False, pin14.read_digital() == 0)\ndef _rb_arm(i, p):\n  pass\n",
+    "maqueenplus": "def _rb_init():\n  _rb_np_init(pin15, 4)\ndef _rb_m(i, s):\n  i2c.write(0x10, bytes([i, 0 if s > 0 else 1, min(255, abs(s) * 255 // 100)]))\ndef _rb_motors(l, r):\n  _rb_m(0, l)\n  _rb_m(2, r)\ndef _rb_color(r, g, b):\n  on = 1 if r > 15 or g > 15 or b > 15 else 0\n  i2c.write(0x10, bytes([0x0B, on, on]))\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return _rb_sr04(pin13, pin14)\ndef _rb_line():\n  v = _rb_u8(0x10, 0x1D)\n  return (v & 0x08, v & 0x04, v & 0x02)\ndef _rb_arm(i, p):\n  pass\n",
+    "tinybit": "_rbf = [0]\ndef _rb_init():\n  _rb_dpins(pin13, pin14)\ndef _rb_motors(l, r):\n  l = l * 255 // 100\n  r = r * 255 // 100\n  f = 0 if l >= 0 and r >= 0 else (1 if l <= 0 and r <= 0 else 2)\n  v = [max(0, l), max(0, -l), max(0, r), max(0, -r)]\n  if (l or r) and f != _rbf[0]:\n    i2c.write(0x01, bytes([2, 0, 0, 0, 0]))\n    sleep(100)\n    _rbf[0] = f\n  i2c.write(0x01, bytes([2] + [min(255, x) for x in v]))\ndef _rb_color(r, g, b):\n  i2c.write(0x01, bytes([1, r, g, b]))\ndef _rb_dist():\n  return _rb_sr04(pin16, pin15)\ndef _rb_line():\n  return (pin13.read_digital() == 1, False, pin14.read_digital() == 1)\ndef _rb_arm(i, p):\n  pass\n",
+    "keyestudio": "def _rb_init():\n  _rb_pca_init(0x43)\ndef _rb_m(sp, dr, s):\n  if s == 0:\n    _rb_pca(0x43, sp, 0)\n    _rb_pca(0x43, dr, 0)\n  else:\n    _rb_pca(0x43, sp, abs(s) * 4095 // 100)\n    _rb_pca(0x43, dr, 0 if s > 0 else 4095)\ndef _rb_motors(l, r):\n  _rb_m(1, 0, l)\n  _rb_m(3, 2, r)\ndef _rb_color(r, g, b):\n  _rb_pca(0x43, 6, 4095 - r * 4095 // 255)\n  _rb_pca(0x43, 5, 4095 - g * 4095 // 255)\n  _rb_pca(0x43, 4, 4095 - b * 4095 // 255)\ndef _rb_dist():\n  return _rb_sr04(pin14, pin15)\ndef _rb_line():\n  return (pin13.read_digital() == 1, False, pin14.read_digital() == 1)\ndef _rb_arm(i, p):\n  pass\n",
+    "kitronikrc": "def _rb_init():\n  pass\ndef _rb_hb(a, b, s):\n  v = min(1023, abs(s) * 1023 // 100)\n  if v == 0:\n    a.write_digital(0)\n    b.write_digital(0)\n  elif s > 0:\n    b.write_digital(0)\n    a.write_analog(v)\n  else:\n    a.write_digital(0)\n    b.write_analog(v)\ndef _rb_motors(l, r):\n  s = max(-100, min(100, (l + r) // 2))\n  d = 0 if s == 0 else max(-100, min(100, (l - r) * 100 // s))\n  _rb_hb(pin12, pin8, s)\n  _rb_hb(pin0, pin16, d)\ndef _rb_color(r, g, b):\n  pass\ndef _rb_dist():\n  return 0\ndef _rb_line():\n  return (False, False, False)\ndef _rb_arm(i, p):\n  pass\n",
+    "minilfr": "def _rb_cmd(s):\n  uart.write(s + '\\n')\ndef _rb_ask(c):\n  uart.read()\n  _rb_cmd(c)\n  t = running_time()\n  b = ''\n  while running_time() - t < 80:\n    x = uart.read()\n    if x:\n      b += str(x, 'utf-8')\n      for ln in b.split('\\n')[:-1]:\n        w = ln.split()\n        if w and w[0] == c:\n          return w[1:]\n  return None\ndef _rb_init():\n  uart.init(115200, tx=pin0, rx=pin1)\n  _rb_cmd('')\n  _rb_cmd('M23 14')\n  sleep(500)\n  _rb_cmd('M6 1 1')\n  sleep(500)\n  _rb_cmd('M6 0 0')\ndef _rb_t(s):\n  if s > 0:\n    return 20 + s * 235 // 100\n  if s < 0:\n    return -20 + s * 235 // 100\n  return 0\ndef _rb_motors(l, r):\n  _rb_cmd('M200 %d %d' % (_rb_t(l), _rb_t(r)))\ndef _rb_color(r, g, b):\n  _rb_cmd('M16 0 %d %d %d' % (r, g, b))\n  _rb_cmd('M13 0 %d %d %d' % (r, g, b))\ndef _rb_dist():\n  w = _rb_ask('M7')\n  try:\n    return int(w[0])\n  except Exception:\n    return 0\ndef _rb_line():\n  w = _rb_ask('M10')\n  try:\n    v = [int(x) for x in w[:5]]\n    return (v[1] >= 200, v[2] >= 200, v[3] >= 200)\n  except Exception:\n    return (False, False, False)\ndef _rb_arm(i, p):\n  pass\n",
+    "robotbit": "def _rb_init():\n  _rb_pca_init(0x40)\n  _rb_np_init(pin16, 4)\n  _rb_dpins(pin1, pin2)\ndef _rb_m(pp, s):\n  s = max(-4095, min(4095, s * 41))\n  _rb_pca(0x40, pp, s if s >= 0 else 0)\n  _rb_pca(0x40, pp + 1, -s if s < 0 else 0)\ndef _rb_motors(l, r):\n  _rb_m(0, l)\n  _rb_m(2, -r)\ndef _rb_color(r, g, b):\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return _rb_sr04(pin15, pin15)\ndef _rb_line():\n  return (pin1.read_digital() == 0, False, pin2.read_digital() == 0)\ndef _rb_arm(i, p):\n  pass\n",
+    "nanobit": "def _rb_init():\n  i2c.write(0, bytes([0, 1]))\n  sleep(200)\n  i2c.write(0, bytes([0x8C, 0xAA, 0xAA]))\n  _rb_np_init(pin16, 2)\n  _rb_m4(0, 0, 0, 0)\ndef _rb_m4(*ms):\n  o = [0x82]\n  for m in ms:\n    m = max(-255, min(255, int(m)))\n    o += [0, m] if m > 0 else [-m, 0]\n  i2c.write(0, bytes(o))\ndef _rb_motors(l, r):\n  l = l * 255 // 100\n  r = r * 255 // 100\n  if l == -r and l:\n    s = abs(l)\n    if l < 0:\n      _rb_m4(-s, -s, s, s)\n    else:\n      _rb_m4(s, s, -s, -s)\n  else:\n    _rb_m4(-l, r, r, -l)\ndef _rb_color(r, g, b):\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return 0\ndef _rb_line():\n  return (False, False, False)\ndef _rb_arm(i, p):\n  if i == 0:\n    _rb_servo(pin1, 0 if p > 50 else 90)\n",
+    "tabbybot": "def _rb_init():\n  i2c.write(0x16, bytes([1]))\n  _rb_np_init(pin16, 2)\ndef _rb_motors(l, r):\n  l = -l\n  r = -r\n  i2c.write(0x16, bytes([2, max(0, l), max(0, -l), max(0, r), max(0, -r)]))\ndef _rb_color(r, g, b):\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return _rb_sr04(pin8, pin8)\ndef _rb_line():\n  return (1023 - pin2.read_analog() >= 600, False, 1023 - pin1.read_analog() >= 600)\ndef _rb_arm(i, p):\n  a = 0 if p > 5 else 90\n  us = a * 1800 // 180 + 600\n  i2c.write(0x16, bytes([3 + (1 if i else 0), us & 255, us >> 8]))\n",
+    "inksmithk8": "def _rb_init():\n  pin15.set_analog_period_microseconds(1024)\n  pin13.set_analog_period_microseconds(1024)\ndef _rb_motors(l, r):\n  pin16.write_digital(0 if l >= 0 else 1)\n  pin15.write_analog(min(1023, abs(l) * 1023 // 100))\n  pin14.write_digital(0 if r >= 0 else 1)\n  pin13.write_analog(min(1023, abs(r) * 1023 // 100))\ndef _rb_color(r, g, b):\n  pass\ndef _rb_dist():\n  return _rb_sr04(pin8, pin8)\ndef _rb_line():\n  return (pin0.read_digital() == 1, pin1.read_digital() == 1, pin2.read_digital() == 1)\ndef _rb_arm(i, p):\n  _rb_servo(pin8 if i else pin12, -85 + int(p) * 170 // 100)\n",
+    "callibot": "def _rb_init():\n  _rb_motors(0, 0)\ndef _rb_m(reg, s):\n  i2c.write(0x20, bytes([reg, 0 if s >= 0 else 1, min(100, abs(s))]))\ndef _rb_motors(l, r):\n  _rb_m(0, l)\n  _rb_m(2, r)\ndef _rb_color(r, g, b):\n  for k in range(1, 5):\n    i2c.write(0x22, bytes([3, k, r, g, b]))\ndef _rb_dist():\n  b = i2c.read(0x21, 3)\n  d = (256 * b[1] + b[2]) // 10\n  return d if 1 <= d <= 399 else 0\ndef _rb_line():\n  v = _rb_u8(0x21, 1)\n  if v == 3:\n    v = 0\n  elif v == 0:\n    v = 3\n  return (v & 1, False, v & 2)\ndef _rb_arm(i, p):\n  i2c.write(0x20, bytes([0x15 if i else 0x14, max(0, min(100, int(p)))]))\n",
+    "tslmotion2": "def _rb_init():\n  pass\ndef _rb_m(i, s):\n  i2c.write(0x10, bytes([i, 0 if s > 0 else 1, min(255, abs(s) * 255 // 100)]))\ndef _rb_motors(l, r):\n  _rb_m(0, l)\n  _rb_m(2, r)\ndef _rb_color(r, g, b):\n  i2c.write(0x10, bytes([0x18, r]))\n  i2c.write(0x10, bytes([0x19, g]))\n  i2c.write(0x10, bytes([0x1A, b]))\ndef _rb_dist():\n  i2c.write(0x10, bytes([0x28]))\n  b = i2c.read(0x10, 2)\n  d = b[0] << 8 | b[1]\n  return d if 1 <= d <= 399 else 0\ndef _rb_line():\n  v = _rb_u8(0x10, 0x1D)\n  return (v & 1, False, v & 2)\ndef _rb_arm(i, p):\n  i2c.write(0x10, bytes([0x15 if i else 0x14, max(0, min(100, int(p)))]))\n"
+   },
+   "sim": "import simjs as _xj\ndef _rb_init():\n  _rb_motors(0, 0)\ndef _rb_motors(l, r):\n  _xj.extset('robot.body', '', 'm|%d|%d' % (int(l), int(r)))\ndef _rb_color(r, g, b):\n  _xj.extset('robot.body', '', 'c|%d|%d|%d' % (int(r), int(g), int(b)))\ndef _rb_arm(i, p):\n  _xj.extset('robot.body', '', 'a|%d|%d' % (int(i), max(0, min(100, int(p)))))\ndef _rb_dist():\n  return int(_xj.extget('robot.dist', ''))\ndef _rb_line():\n  return (_xj.extget('robot.lineL', ''), _xj.extget('robot.lineM', ''), _xj.extget('robot.lineR', ''))\n_rbd = [0]\ndef _rb_c(v, m=100):\n  return max(-m, min(m, int(v)))\ndef _rb_go(l, r):\n  if l or r:\n    d = _rbd[0] // 2\n    l = _rb_c(l - d)\n    r = _rb_c(r + d)\n  _rb_motors(l, r)\ndef _rb_drive(s):\n  s = _rb_c(s)\n  _rb_go(s, s)\ndef _rb_steer(t, s):\n  s = _rb_c(s)\n  t = _rb_c(t, 200)\n  if t < 0:\n    _rb_go(s * (100 + t) // 100, s)\n  else:\n    _rb_go(s, s * (100 - t) // 100)\ndef _rb_tank(l, r):\n  _rb_go(_rb_c(l), _rb_c(r))\ndef _rb_stop():\n  _rb_motors(0, 0)\ndef _rb_drift(d):\n  _rbd[0] = _rb_c(d, 50)\ndef _rb_seen(k):\n  return bool(_rb_line()[k])\ndef _rb_cm():\n  d = _rb_dist()\n  return d if d > 0 else 0\n",
+   "parts": {
+    "body": {
+     "kind": "wheels",
+     "label": {
+      "en": "Robot",
+      "he": "רובוט",
+      "ar": "روبوت",
+      "es": "Robot"
+     }
+    },
+    "dist": {
+     "kind": "slider",
+     "min": 0,
+     "max": 200,
+     "value": 50,
+     "unit": "cm",
+     "label": {
+      "en": "Distance to obstacle",
+      "he": "מרחק למכשול",
+      "ar": "المسافة إلى العائق",
+      "es": "Distancia al obstáculo"
+     }
+    },
+    "lineL": {
+     "kind": "switch",
+     "label": {
+      "en": "Line: left sensor",
+      "he": "קו: חיישן שמאלי",
+      "ar": "خط: الحساس الأيسر",
+      "es": "Línea: sensor izquierdo"
+     }
+    },
+    "lineM": {
+     "kind": "switch",
+     "label": {
+      "en": "Line: middle sensor",
+      "he": "קו: חיישן אמצעי",
+      "ar": "خط: الحساس الأوسط",
+      "es": "Línea: sensor central"
+     }
+    },
+    "lineR": {
+     "kind": "switch",
+     "label": {
+      "en": "Line: right sensor",
+      "he": "קו: חיישן ימני",
+      "ar": "خط: الحساس الأيمن",
+      "es": "Línea: sensor derecho"
+     }
+    }
+   },
+   "blocks": [
+    {
+     "id": "start",
+     "kind": "statement",
+     "text": {
+      "en": "robot %1 start",
+      "he": "רובוט %1 התחל",
+      "ar": "الروبوت %1 ابدأ",
+      "es": "robot %1 empezar"
+     },
+     "args": [
+      {
+       "name": "M",
+       "type": "dropdown",
+       "default": "cutebot",
+       "options": [
+        [
+         "Elecfreaks Cutebot",
+         "cutebot",
+         "cutebot"
+        ],
+        [
+         "Elecfreaks Cutebot Pro",
+         "cutebotpro",
+         "cutebotpro"
+        ],
+        [
+         "DFRobot Maqueen",
+         "maqueen",
+         "maqueen"
+        ],
+        [
+         "DFRobot Maqueen Plus V2",
+         "maqueenplus",
+         "maqueenplus"
+        ],
+        [
+         "Yahboom Tiny:bit",
+         "tinybit",
+         "tinybit"
+        ],
+        [
+         "Keyestudio Mini Smart Robot",
+         "keyestudio",
+         "keyestudio"
+        ],
+        [
+         "Kitronik Motor Driver RC Car",
+         "kitronikrc",
+         "kitronikrc"
+        ],
+        [
+         "Kittenbot MiniLFR",
+         "minilfr",
+         "minilfr"
+        ],
+        [
+         "Kittenbot Robotbit",
+         "robotbit",
+         "robotbit"
+        ],
+        [
+         "Kittenbot Nanobit",
+         "nanobit",
+         "nanobit"
+        ],
+        [
+         "Kittenbot TabbyBot",
+         "tabbybot",
+         "tabbybot"
+        ],
+        [
+         "Inksmith K8",
+         "inksmithk8",
+         "inksmithk8"
+        ],
+        [
+         "Knotech CalliBot",
+         "callibot",
+         "callibot"
+        ],
+        [
+         "TSL Motion Kit 2",
+         "tslmotion2",
+         "tslmotion2"
+        ]
+       ]
+      }
+     ],
+     "code": "_rb_init()\n_rb_motors(0, 0)",
+     "tip": {
+      "en": "Put this first, and choose your robot",
+      "he": "שמים את זה ראשון ובוחרים את הרובוט שלכם",
+      "ar": "ضعوه أولًا واختاروا الروبوت الخاص بكم",
+      "es": "Ponlo primero y elige tu robot"
+     }
+    },
+    {
+     "id": "drive",
+     "kind": "statement",
+     "text": {
+      "en": "drive at speed %1 (-100 to 100)",
+      "he": "סע במהירות %1 (‎-100 עד 100)",
+      "ar": "تحرّك بالسرعة %1 (‎-100 إلى 100)",
+      "es": "avanzar a velocidad %1 (-100 a 100)"
+     },
+     "args": [
+      {
+       "name": "S",
+       "type": "number",
+       "default": 50
+      }
+     ],
+     "code": "_rb_drive({S})",
+     "tip": {
+      "en": "Minus drives backward. The robot keeps going until you stop it",
+      "he": "מינוס נוסע אחורה. הרובוט ממשיך לנסוע עד שעוצרים אותו",
+      "ar": "السالب يرجع إلى الخلف. يستمر الروبوت حتى توقفوه",
+      "es": "Negativo va hacia atrás. El robot sigue hasta que lo pares"
+     }
+    },
+    {
+     "id": "turn",
+     "kind": "statement",
+     "text": {
+      "en": "turn %1 at speed %2",
+      "he": "פנה %1 במהירות %2",
+      "ar": "انعطف %1 بالسرعة %2",
+      "es": "girar %1 a velocidad %2"
+     },
+     "args": [
+      {
+       "name": "D",
+       "type": "dropdown",
+       "default": "-50",
+       "options": [
+        [
+         {
+          "en": "left",
+          "he": "שמאלה",
+          "ar": "يسارًا",
+          "es": "a la izquierda"
+         },
+         "-50"
+        ],
+        [
+         {
+          "en": "right",
+          "he": "ימינה",
+          "ar": "يمينًا",
+          "es": "a la derecha"
+         },
+         "50"
+        ],
+        [
+         {
+          "en": "spin left",
+          "he": "סיבוב במקום שמאלה",
+          "ar": "دوران في المكان يسارًا",
+          "es": "girar en el sitio a la izquierda"
+         },
+         "-200"
+        ],
+        [
+         {
+          "en": "spin right",
+          "he": "סיבוב במקום ימינה",
+          "ar": "دوران في المكان يمينًا",
+          "es": "girar en el sitio a la derecha"
+         },
+         "200"
+        ]
+       ]
+      },
+      {
+       "name": "S",
+       "type": "number",
+       "default": 50
+      }
+     ],
+     "code": "_rb_steer({D}, {S})"
+    },
+    {
+     "id": "tank",
+     "kind": "statement",
+     "text": {
+      "en": "left motor %1 right motor %2",
+      "he": "מנוע שמאל %1 מנוע ימין %2",
+      "ar": "المحرك الأيسر %1 المحرك الأيمن %2",
+      "es": "motor izquierdo %1 motor derecho %2"
+     },
+     "args": [
+      {
+       "name": "L",
+       "type": "number",
+       "default": 50
+      },
+      {
+       "name": "R",
+       "type": "number",
+       "default": 50
+      }
+     ],
+     "code": "_rb_tank({L}, {R})",
+     "tip": {
+      "en": "Each motor from -100 to 100",
+      "he": "כל מנוע מ-‎-100 עד 100",
+      "ar": "كل محرك من ‎-100 إلى 100",
+      "es": "Cada motor de -100 a 100"
+     }
+    },
+    {
+     "id": "stop",
+     "kind": "statement",
+     "text": {
+      "en": "stop the robot",
+      "he": "עצור את הרובוט",
+      "ar": "أوقف الروبوت",
+      "es": "parar el robot"
+     },
+     "args": [],
+     "code": "_rb_stop()"
+    },
+    {
+     "id": "dist",
+     "kind": "reporter",
+     "text": {
+      "en": "distance to obstacle (cm)",
+      "he": "מרחק למכשול (ס״מ)",
+      "ar": "المسافة إلى العائق (سم)",
+      "es": "distancia al obstáculo (cm)"
+     },
+     "args": [],
+     "code": "_rb_cm()",
+     "tip": {
+      "en": "0 means nothing was found, or the robot has no distance sensor",
+      "he": "0 אומר שלא נמצא כלום, או שאין לרובוט חיישן מרחק",
+      "ar": "0 يعني أنه لم يوجد شيء، أو أن الروبوت بلا حساس مسافة",
+      "es": "0 significa que no hay nada, o que el robot no tiene sensor de distancia"
+     }
+    },
+    {
+     "id": "line",
+     "kind": "boolean",
+     "text": {
+      "en": "line under the %1 sensor?",
+      "he": "יש קו מתחת לחיישן %1?",
+      "ar": "هل يوجد خط تحت الحساس %1؟",
+      "es": "¿línea bajo el sensor %1?"
+     },
+     "args": [
+      {
+       "name": "K",
+       "type": "dropdown",
+       "default": "0",
+       "options": [
+        [
+         {
+          "en": "left",
+          "he": "שמאלי",
+          "ar": "الأيسر",
+          "es": "izquierdo"
+         },
+         "0"
+        ],
+        [
+         {
+          "en": "middle",
+          "he": "אמצעי",
+          "ar": "الأوسط",
+          "es": "central"
+         },
+         "1"
+        ],
+        [
+         {
+          "en": "right",
+          "he": "ימני",
+          "ar": "الأيمن",
+          "es": "derecho"
+         },
+         "2"
+        ]
+       ]
+      }
+     ],
+     "code": "_rb_seen({K})",
+     "tip": {
+      "en": "A black line on a white floor. Most robots have only left and right",
+      "he": "קו שחור על רצפה לבנה. לרוב הרובוטים יש רק שמאלי וימני",
+      "ar": "خط أسود على أرضية بيضاء. معظم الروبوتات لها الأيسر والأيمن فقط",
+      "es": "Una línea negra sobre suelo blanco. La mayoría tiene solo izquierdo y derecho"
+     }
+    },
+    {
+     "id": "color",
+     "kind": "statement",
+     "text": {
+      "en": "robot lights %1",
+      "he": "נורות הרובוט בצבע %1",
+      "ar": "أضواء الروبوت باللون %1",
+      "es": "luces del robot de color %1"
+     },
+     "args": [
+      {
+       "name": "C",
+       "type": "colour",
+       "default": "blue"
+      }
+     ],
+     "code": "_rb_color(*{C})"
+    },
+    {
+     "id": "arm",
+     "kind": "statement",
+     "text": {
+      "en": "arm %1 open %2 (0 to 100)",
+      "he": "זרוע %1 פתח %2 (0 עד 100)",
+      "ar": "الذراع %1 افتح %2 (0 إلى 100)",
+      "es": "brazo %1 abrir %2 (0 a 100)"
+     },
+     "args": [
+      {
+       "name": "I",
+       "type": "dropdown",
+       "default": "0",
+       "options": [
+        [
+         "1",
+         "0"
+        ],
+        [
+         "2",
+         "1"
+        ]
+       ]
+      },
+      {
+       "name": "P",
+       "type": "number",
+       "default": 100
+      }
+     ],
+     "code": "_rb_arm({I}, {P})",
+     "tip": {
+      "en": "For robots with an arm or a gripper",
+      "he": "לרובוטים שיש להם זרוע או צבת",
+      "ar": "للروبوتات التي لها ذراع أو ملقط",
+      "es": "Para robots con brazo o pinza"
+     }
+    },
+    {
+     "id": "drift",
+     "kind": "statement",
+     "text": {
+      "en": "fix drift %1 (-50 to 50)",
+      "he": "תיקון סטייה %1 (‎-50 עד 50)",
+      "ar": "تصحيح الانحراف %1 (‎-50 إلى 50)",
+      "es": "corregir desvío %1 (-50 a 50)"
+     },
+     "args": [
+      {
+       "name": "D",
+       "type": "number",
+       "default": 0
+      }
+     ],
+     "code": "_rb_drift({D})",
+     "tip": {
+      "en": "If the robot drifts right when it drives straight, try a plus number. If it drifts left, a minus number",
+      "he": "אם הרובוט סוטה ימינה כשהוא נוסע ישר, נסו מספר חיובי. אם הוא סוטה שמאלה, מספר שלילי",
+      "ar": "إذا انحرف الروبوت يمينًا وهو يسير مستقيمًا جرّبوا رقمًا موجبًا، وإذا انحرف يسارًا رقمًا سالبًا",
+      "es": "Si el robot se desvía a la derecha al ir recto, prueba un número positivo. Si se desvía a la izquierda, uno negativo"
+     }
+    }
+   ]
+  },
   {
    "id": "neopixel",
    "version": 1,

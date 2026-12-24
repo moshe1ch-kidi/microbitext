@@ -56,8 +56,9 @@ https://ev3kids.org/microbitext/microbitext.json
 | `name`, `description` | טקסט, או טקסט לכל שפה: `en`, `he`, `ar`, `es` |
 | `helper` | קוד MicroPython שנכנס ל-micro:bit פעם אחת, רק כשמשתמשים בהרחבה |
 | `sim` | (לא חובה) קוד שמחליף את `helper` בסימולטור |
+| `helpers` | (לא חובה) קוד נפרד לכל אפשרות ברשימה: באפשרות כותבים `["שם", "ערך", "מפתח"]`, ורק הקוד של האפשרות שנבחרה נכנס ל-micro:bit. כך בנויה הרחבת הרובוט עם 14 הדגמים |
 | `simModules` | (לא חובה) מודולים מדומים לסימולטור, למשל `neopixel` |
-| `parts` | (לא חובה) רכיבים שמופיעים בסימולטור: `pixels`, `servo`, `screen`, `slider`, `switch`, `lamp`, `value` |
+| `parts` | (לא חובה) רכיבים שמופיעים בסימולטור: `pixels`, `servo`, `screen`, `slider`, `switch`, `lamp`, `value`, `wheels` |
 | `blocks` | הלבנים: `statement` (פקודה), `reporter` (ערך), `boolean` (כן/לא) |
 | `text` | הטקסט של הלבנה. `%1`, `%2` הם המקומות של הקלטים |
 | `args` | הקלטים: `number`, `text`, `bool`, `pin` (P0–P16), `apin` (P0–P2), `colour`, `dropdown` |
