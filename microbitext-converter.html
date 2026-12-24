@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="google" content="notranslate">
-<title>ממיר הרחבות · microbitext</title>
+<title>Extension converter · microbitext</title>
 <style>
 :root{--bg:#F4F1EA;--surface:#FFFFFF;--sunk:#EEEAE1;--ink:#1F2430;--muted:#5E6472;--line:#DCD6CA;--accent:#3B5BDB;--ok:#2F9E44;--warn:#E8890C;--bad:#E03131;
   --f-ui:"Rubik","Segoe UI",system-ui,sans-serif;--f-mono:ui-monospace,"Cascadia Code",Consolas,monospace}
@@ -62,46 +62,46 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 .tip h3{margin:4px 0 6px;font-size:16px}
 .tip ul{margin:6px 0;padding-inline-start:20px}
 .tip li{margin:4px 0}
-.tip textarea{direction:rtl;text-align:right;font-family:var(--f-ui)}
+.tip textarea{font-family:var(--f-ui)}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
 <header>
-  <h1>🔄 ממיר הרחבות <small>MakeCode ← microbitext</small></h1>
+  <h1>🔄 Extension converter <small>MakeCode → microbitext</small></h1>
   <span class="grow"></span>
   <div class="who" id="who"></div>
 </header>
 <main>
   <div id="out" class="card center">
-    <h2>כניסה למפתח ולמורים מורשים</h2>
-    <p class="muted">הדף הזה ממיר הרחבות של MakeCode לפורמט של M-micro:bit, ומפרסם אותן בגלריה.<br>רק מי שקיבל הרשאה יכול להשתמש בו.</p>
-    <button class="primary" id="signIn">כניסה עם Google</button>
+    <h2>Sign in for the developer and approved teachers</h2>
+    <p class="muted">This page converts MakeCode extensions to the M-micro:bit format and publishes them in the gallery.<br>Only people who have permission can use it.</p>
+    <button class="primary" id="signIn">Sign in with Google</button>
     <div id="signMsg"></div>
   </div>
   <div id="noPerm" class="card center hide">
-    <h2>אין לך הרשאה</h2>
-    <p>החשבון <b class="ltr" id="npEmail"></b> לא נמצא ברשימת המורשים.<br>בקשו מהמפתח להוסיף את הכתובת הזאת.</p>
-    <button id="signOut2">יציאה</button>
+    <h2>You don't have permission</h2>
+    <p>The account <b class="ltr" id="npEmail"></b> is not on the list of approved teachers.<br>Ask the developer to add this address.</p>
+    <button id="signOut2">Sign out</button>
   </div>
   <div id="app" class="hide">
     <div class="tabs" role="tablist">
-      <button role="tab" data-t="conv" aria-selected="true">🔄 המרה</button>
-      <button role="tab" data-t="pend" id="tabPend">⏳ ממתינות לאישור</button>
-      <button role="tab" data-t="gal" class="adm">🖼️ הגלריה</button>
-      <button role="tab" data-t="eds" class="adm">👥 מורים מורשים</button>
+      <button role="tab" data-t="conv" aria-selected="true">🔄 Convert</button>
+      <button role="tab" data-t="pend" id="tabPend">⏳ Waiting for approval</button>
+      <button role="tab" data-t="gal" class="adm">🖼️ Gallery</button>
+      <button role="tab" data-t="eds" class="adm">👥 Approved teachers</button>
     </div>
 
     <section data-p="conv">
       <div class="card">
-        <h2>1. כתובת ההרחבה ב-MakeCode</h2>
+        <h2>1. The MakeCode extension's address</h2>
         <div class="row">
           <input type="url" id="url" class="ltr" placeholder="https://github.com/microsoft/pxt-sonar" spellcheck="false">
-          <button class="primary" id="go">המרה</button>
-          <label class="btn">⬆ פתיחת קובץ microbitext.json<input type="file" id="openFile" accept=".json" hidden></label>
+          <button class="primary" id="go">Convert</button>
+          <label class="btn">⬆ Open a microbitext.json file<input type="file" id="openFile" accept=".json" hidden></label>
         </div>
-        <p class="muted" style="margin:8px 0 0">מדביקים כתובת של מאגר ב-GitHub, או שורה מ-pxt.json כמו <span class="ltr">github:dfrobot/pxt-maqueen#v1.7.17</span>. הממיר קורא את הלבנים, את התרגומים ואת הקוד.</p>
+        <p class="muted" style="margin:8px 0 0">Paste the address of a GitHub repository, or a line from pxt.json such as <span class="ltr">github:dfrobot/pxt-maqueen#v1.7.17</span>. The converter reads the blocks, the translations and the code, and translates the texts to Hebrew, Arabic and Spanish.</p>
         <div id="convMsg"></div>
         <div id="convMsg2"></div>
       </div>
@@ -109,44 +109,44 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         <div class="card hide" id="tips"></div>
         <div id="tipsMsg"></div>
         <div class="card">
-          <h2>2. פרטי ההרחבה</h2>
+          <h2>2. About the extension</h2>
           <div class="grid2">
-            <label class="f">שם בעברית<input type="text" id="nHe" dir="rtl"></label>
-            <label class="f">שם באנגלית<input type="text" id="nEn" class="ltr"></label>
-            <label class="f">שם בערבית<input type="text" id="nAr" dir="rtl"></label>
-            <label class="f">שם בספרדית<input type="text" id="nEs" class="ltr"></label>
-            <label class="f">מזהה (אנגלית קטנה)<input type="text" id="eId" class="ltr" maxlength="24"></label>
-            <label class="f">סמל<input type="text" id="eIcon" maxlength="4"></label>
-            <label class="f">צבע<input type="color" id="eColour" class="swatch"></label>
-            <label class="f">סוג
-              <select id="eTag"><option value="">—</option><option value="lights">אורות</option><option value="motors">מנועים</option><option value="screens">מסכים</option><option value="sensors">חיישנים</option></select></label>
+            <label class="f">Name in English<input type="text" id="nEn" class="ltr"></label>
+            <label class="f">Name in Hebrew<input type="text" id="nHe" dir="rtl"></label>
+            <label class="f">Name in Arabic<input type="text" id="nAr" dir="rtl"></label>
+            <label class="f">Name in Spanish<input type="text" id="nEs" class="ltr"></label>
+            <label class="f">Id (lowercase English)<input type="text" id="eId" class="ltr" maxlength="24"></label>
+            <label class="f">Icon<input type="text" id="eIcon" maxlength="4"></label>
+            <label class="f">Colour<input type="color" id="eColour" class="swatch"></label>
+            <label class="f">Kind
+              <select id="eTag"><option value="">—</option><option value="lights">Lights</option><option value="motors">Motors</option><option value="screens">Screens</option><option value="sensors">Sensors</option></select></label>
           </div>
           <div class="grid2" style="margin-top:10px">
-            <label class="f">תיאור בעברית<input type="text" id="dHe" dir="rtl"></label>
-            <label class="f">תיאור באנגלית<input type="text" id="dEn" class="ltr"></label>
+            <label class="f">Description in English<input type="text" id="dEn" class="ltr"></label>
+            <label class="f">Description in Hebrew<input type="text" id="dHe" dir="rtl"></label>
           </div>
         </div>
         <div class="card">
-          <h2>3. הלבנים</h2>
+          <h2>3. Blocks</h2>
           <div class="sum" id="sum"></div>
-          <p class="muted" style="margin-top:0">✅ תורגם · ⚠️ תורגם, כדאי לבדוק · ❌ לא תורגם (לא ייכנס, אלא אם תתקנו את הקוד ותסמנו). הטקסט %1, %2 הוא המקום של כל קלט.</p>
+          <p class="muted" style="margin-top:0">✅ converted · ⚠️ converted, worth checking · ❌ not converted (left out unless you fix the code and tick it). %1, %2 mark where each input goes.</p>
           <table>
-            <thead><tr><th></th><th>✓</th><th>טקסט הלבנה</th><th>הערות</th></tr></thead>
+            <thead><tr><th></th><th>✓</th><th>Block text</th><th>Notes</th></tr></thead>
             <tbody id="blocks"></tbody>
           </table>
         </div>
         <div class="card">
-          <h2>4. קוד MicroPython</h2>
-          <p class="muted" style="margin-top:0">זה הקוד שנכנס ל-micro:bit כשמשתמשים בהרחבה. אפשר לתקן אותו כאן.</p>
+          <h2>4. MicroPython code</h2>
+          <p class="muted" style="margin-top:0">This is the code that goes to the micro:bit when the extension is used. You can fix it here.</p>
           <textarea id="helper" rows="18" spellcheck="false"></textarea>
-          <details style="margin-top:8px"><summary>פונקציות שלא תורגמו או שכדאי לבדוק</summary><div id="helperNotes" class="notes"></div></details>
+          <details style="margin-top:8px"><summary>Functions that were not converted or are worth checking</summary><div id="helperNotes" class="notes"></div></details>
         </div>
         <div class="card">
-          <h2>5. שמירה</h2>
+          <h2>5. Save</h2>
           <div class="row">
-            <button id="dl">⬇ שמירה כקובץ</button>
-            <button class="primary" id="submit">📨 שליחה לאישור</button>
-            <button class="ok adm" id="publish">✓ פרסום בגלריה</button>
+            <button id="dl">⬇ Save as a file</button>
+            <button class="primary" id="submit">📨 Send for approval</button>
+            <button class="ok adm" id="publish">✓ Publish in the gallery</button>
           </div>
           <div id="saveMsg"></div>
         </div>
@@ -155,19 +155,19 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 
     <section data-p="pend" class="hide">
       <div class="card">
-        <h2 id="pendTitle">ממתינות לאישור</h2>
+        <h2 id="pendTitle">Waiting for approval</h2>
         <div class="list" id="pendList"></div>
       </div>
     </section>
 
     <section data-p="gal" class="hide">
       <div class="card">
-        <h2>הגלריה שהילדים רואים</h2>
+        <h2>The gallery the children see</h2>
         <p class="muted" style="margin-top:0" id="galInfo"></p>
         <div class="list" id="galList"></div>
         <div class="row" style="margin-top:12px">
-          <button class="primary" id="galTr">🌐 תרגום כל ההרחבות שבגלריה</button>
-          <button id="galSeed">↺ התחלה מהגלריה שבתוך התוכנה</button>
+          <button class="primary" id="galTr">🌐 Translate every extension in the gallery</button>
+          <button id="galSeed">↺ Start from the gallery inside the app</button>
         </div>
         <div id="galMsg"></div>
       </div>
@@ -175,9 +175,9 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 
     <section data-p="eds" class="hide">
       <div class="card">
-        <h2>מורים מורשים</h2>
-        <p class="muted" style="margin-top:0">מורה מורשה יכול להמיר ולשלוח הרחבות לאישור. ההרחבה נכנסת לגלריה רק אחרי שאתה מאשר.</p>
-        <div class="row"><input type="email" id="edEmail" class="ltr" placeholder="teacher@gmail.com"><button class="primary" id="edAdd">הוספה</button></div>
+        <h2>Approved teachers</h2>
+        <p class="muted" style="margin-top:0">An approved teacher can convert extensions and send them for approval. An extension goes into the gallery only after you approve it.</p>
+        <div class="row"><input type="email" id="edEmail" class="ltr" placeholder="teacher@gmail.com"><button class="primary" id="edAdd">Add</button></div>
         <div id="edMsg"></div>
         <div class="list" id="edList" style="margin-top:12px"></div>
       </div>
@@ -1137,7 +1137,7 @@ const db = getFirestore(fb);
 
 const $ = id => document.getElementById(id);
 const H = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const tx = o => typeof o === 'string' ? o : (o && (o.he || o.en || Object.values(o)[0])) || '';
+const tx = o => typeof o === 'string' ? o : (o && (o.en || o.he || Object.values(o)[0])) || '';
 const msg = (el, text, kind) => { $(el).innerHTML = text ? '<div class="msg ' + (kind || '') + '">' + text + '</div>' : ''; };
 const BUILTIN = JSON.parse($('builtin').textContent);
 let me = null, role = null;
@@ -1146,7 +1146,7 @@ let me = null, role = null;
 $('signIn').onclick = async () => {
   msg('signMsg', '');
   try { await signInWithPopup(auth, new GoogleAuthProvider()); }
-  catch (e) { msg('signMsg', 'הכניסה לא הצליחה: ' + H(e.code || e.message), 'err'); }
+  catch (e) { msg('signMsg', 'Sign-in failed: ' + H(e.code || e.message), 'err'); }
 };
 $('signOut2').onclick = () => signOut(auth);
 onAuthStateChanged(auth, async user => {
@@ -1157,13 +1157,13 @@ onAuthStateChanged(auth, async user => {
   const email = (user.email || '').toLowerCase();
   if (email === ADMIN && user.emailVerified !== false) role = 'admin';
   else { try { const d = await getDoc(doc(db, 'editors', email)); if (d.exists()) role = 'editor'; } catch (e) {} }
-  $('who').innerHTML = '<span class="ltr">' + H(email) + '</span>' + (role ? '<span class="role ' + role + '">' + (role === 'admin' ? 'מפתח' : 'מורה מורשה') + '</span>' : '') + '<button id="signOut">יציאה</button>';
+  $('who').innerHTML = '<span class="ltr">' + H(email) + '</span>' + (role ? '<span class="role ' + role + '">' + (role === 'admin' ? 'Developer' : 'Approved teacher') + '</span>' : '') + '<button id="signOut">Sign out</button>';
   $('signOut').onclick = () => signOut(auth);
   if (!role) { $('npEmail').textContent = email; $('noPerm').classList.remove('hide'); return; }
   $('app').classList.remove('hide');
   document.querySelectorAll('.adm').forEach(el => el.classList.toggle('hide', role !== 'admin'));
   $('submit').classList.toggle('hide', role === 'admin');
-  $('tabPend').textContent = role === 'admin' ? '⏳ ממתינות לאישור' : '📨 מה ששלחתי';
+  $('tabPend').textContent = role === 'admin' ? '⏳ Waiting for approval' : '📨 What I sent';
   show('conv');
 });
 
@@ -1189,7 +1189,7 @@ function rawBase(u) {
   if (m) return 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/' + (m[3] || 'HEAD') + (m[4] || '').replace(/\/(pxt\.json)?$/, '');
   m = u.match(/^https?:\/\/makecode\.microbit\.org\/pkg\/([^\/]+)\/([^\/?#]+)/i);
   if (m) return 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/HEAD';
-  throw new Error('זו לא כתובת של GitHub');
+  throw new Error('This is not a GitHub address');
 }
 async function getText(url) { const r = await fetch(url, {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status + ' ' + url); return r.text(); }
 async function readExtension(u) {
@@ -1218,7 +1218,7 @@ async function readExtension(u) {
 let cur = null;   /* {ext, report, include:Set, status:{id:'ok'|'check'|'fail'}} */
 $('go').onclick = async () => {
   const u = $('url').value; if (!u.trim()) return;
-  msg('convMsg', '<span class="spin"></span> קורא את ההרחבה…');
+  msg('convMsg', '<span class="spin"></span> Reading the extension…');
   $('go').disabled = true;
   try {
     const r = await readExtension(u);
@@ -1232,14 +1232,14 @@ $('go').onclick = async () => {
     }
     cur = {ext: r.ext, report: r.report, status, notes, include: new Set(r.report.blocks.filter(b => b.status !== 'fail').map(b => b.id))};
     const missing = ['he', 'ar', 'es'].filter(l => !r.report.langs.includes(l));
-    let m = 'נקראו ' + r.report.blocks.length + ' לבנים' + (r.report.langs.length ? ', עם תרגום ל: ' + r.report.langs.join(', ') : ', בלי תרגומים (הטקסט באנגלית)') + '.';
-    if (missing.length) m += ' <a href="#tips">← הצעה לתרגום</a>';
-    if (r.report.cppFiles.length) m += '<br>⚠️ יש בהרחבה קוד C++ (' + H(r.report.cppFiles.join(', ')) + '). לבנים שתלויות בו לא יעבדו. <a href="#tips">← מה אפשר לעשות</a>';
+    let m = 'Read ' + r.report.blocks.length + ' blocks' + (r.report.langs.length ? ', with translations for: ' + r.report.langs.join(', ') : ', with no translations (the texts are in English)') + '.';
+    if (missing.length) m += ' <a href="#tips">→ translating</a>';
+    if (r.report.cppFiles.length) m += '<br>⚠️ The extension has C++ code (' + H(r.report.cppFiles.join(', ')) + '). Blocks that depend on it will not work. <a href="#tips">→ what you can do</a>';
     msg('convMsg', m, 'ok');
     cur.url = u.trim();
     fill();
     if (missing.length) autoTranslate(true);
-  } catch (e) { msg('convMsg', 'לא הצלחתי לקרוא את ההרחבה. ' + H(e.message === 'no blocks' ? 'לא נמצאו בה לבנים.' : e.message), 'err'); }
+  } catch (e) { msg('convMsg', 'Could not read the extension. ' + H(e.message === 'no blocks' ? 'It has no blocks.' : e.message), 'err'); }
   $('go').disabled = false;
 };
 $('openFile').onchange = async ev => {
@@ -1249,16 +1249,16 @@ $('openFile').onchange = async ev => {
     const r = EXTCHECK.unpack(obj);
     if (!r.ok.length) throw new Error(r.bad[0] || 'not a microbitext file');
     openExt(r.ok[0]);
-    msg('convMsg', 'נפתח הקובץ "' + H(tx(r.ok[0].name)) + '".' + (r.ok.length > 1 ? ' יש בו ' + r.ok.length + ' הרחבות, נפתחה הראשונה.' : ''), 'ok');
-  } catch (e) { msg('convMsg', 'הקובץ לא נפתח: ' + H(e.message), 'err'); }
+    msg('convMsg', 'Opened "' + H(tx(r.ok[0].name)) + '".' + (r.ok.length > 1 ? ' The file has ' + r.ok.length + ' extensions; the first one is open.' : ''), 'ok');
+  } catch (e) { msg('convMsg', 'The file did not open: ' + H(e.message), 'err'); }
 };
 /* the app's reasons, in words */
 function whyBad(m) {
   const k = String(m).replace(/^[\w]+: /, '');
-  const w = [[/ args$/, 'יש יותר מ-8 קלטים (התוכנה מקבלת עד 8)'], [/ options$/, 'יש ברשימה יותר מ-30 אפשרויות'], [/ option$/, 'אפשרות ברשימה לא תקינה'],
-    [/ text %\d+$/, 'בטקסט חסר אחד הקלטים (%1, %2…)'], [/ text$/, 'חסר טקסט'], [/ code$/, 'הקוד של הלבנה ארוך מדי או חסר'], [/ kind$/, 'סוג לבנה לא מוכר'],
-    [/^block id$/, 'מזהה לבנה כפול או לא תקין'], [/ arg$/, 'קלט לא תקין'], [/^helper$/, 'קוד ה-Python ארוך מדי (עד 300,000 תווים)'], [/^id$/, 'המזהה צריך להיות באנגלית קטנה, בלי רווחים'], [/^name$/, 'חסר שם']];
-  for (const [re, t] of w) if (re.test(k)) { const b = /^([a-z0-9_]+) /.exec(k); return t + (b && !/^block id/.test(k) ? ' (הלבנה ' + b[1] + ')' : ''); }
+  const w = [[/ args$/, 'it has more than 8 inputs (the app takes up to 8)'], [/ options$/, 'a list has more than 30 options'], [/ option$/, 'a list option is not valid'],
+    [/ text %\d+$/, 'the text is missing one of the inputs (%1, %2…)'], [/ text$/, 'the text is missing'], [/ code$/, 'the block code is too long or missing'], [/ kind$/, 'unknown kind of block'],
+    [/^block id$/, 'a block id is repeated or not valid'], [/ arg$/, 'an input is not valid'], [/^helper$/, 'the Python code is too long (up to 300,000 characters)'], [/^id$/, 'the id must be lowercase English, with no spaces'], [/^name$/, 'the name is missing']];
+  for (const [re, t] of w) if (re.test(k)) { const b = /^([a-z0-9_]+) /.exec(k); return t + (b && !/^block id/.test(k) ? ' (block ' + b[1] + ')' : ''); }
   return k;
 }
 /* only the Python that the ticked blocks need goes to the micro:bit */
@@ -1306,27 +1306,27 @@ function fill() {
     return '<tr data-i="' + i + '"><td class="st">' + ic[cur.status[b.id] || 'ok'] + '</td>' +
       '<td><input type="checkbox" class="inc"' + (cur.include.has(b.id) ? ' checked' : '') + '></td>' +
       '<td class="txt"><input type="text" class="tEn ltr" value="' + H(t.en || '') + '" title="English">' +
-      '<input type="text" class="tHe" dir="rtl" placeholder="עברית" value="' + H(t.he || '') + '">' +
-      '<details><summary>ערבית וספרדית</summary><input type="text" class="tAr" dir="rtl" placeholder="عربي" value="' + H(t.ar || '') + '"><input type="text" class="tEs ltr" dir="ltr" placeholder="Español" value="' + H(t.es || '') + '"></details>' +
+      '<input type="text" class="tHe" dir="rtl" placeholder="Hebrew" value="' + H(t.he || '') + '">' +
+      '<details><summary>Arabic and Spanish</summary><input type="text" class="tAr" dir="rtl" placeholder="عربي" value="' + H(t.ar || '') + '"><input type="text" class="tEs ltr" dir="ltr" placeholder="Español" value="' + H(t.es || '') + '"></details>' +
       '<div class="notes">' + H(b.kind) + ' · ' + H(b.code) + '</div></td>' +
       '<td class="notes">' + H((cur.notes[b.id] || []).join(' · ')) + '</td></tr>';
   }).join('');
   const hn = cur.report ? cur.report.helpers.filter(h => h.status !== 'ok') : [];
-  $('helperNotes').innerHTML = hn.length ? hn.map(h => (h.status === 'fail' ? '❌ ' : '⚠️ ') + H(h.name) + ': ' + H(h.notes.join(', '))).join('<br>') : 'אין.';
+  $('helperNotes').innerHTML = hn.length ? hn.map(h => (h.status === 'fail' ? '❌ ' : '⚠️ ') + H(h.name) + ': ' + H(h.notes.join(', '))).join('<br>') : 'None.';
   $('editor').classList.remove('hide');
   msg('saveMsg', '');
   tips();
 }
 
 /* ---------- suggestions: translating, and what to do with C++ ---------- */
-const LANGS = {he: 'עברית', ar: 'ערבית', es: 'ספרדית'};
+const LANGS = {he: 'Hebrew', ar: 'Arabic', es: 'Spanish'};
 const CPP_TIPS = [
-  [/ds18b20|dstemp|onewire|one_wire/i, 'חיישן טמפרטורה DS18B20 (חיבור 1-Wire)', 'ל-MicroPython של micro:bit אין 1-Wire, ולכן אי אפשר לקרוא את החיישן הזה. אפשר להחליף בחיישן שמתחבר ב-I2C, כמו DHT20 או AHT20 (קל לכתוב לו הרחבה), או להשתמש בטמפרטורה המובנית של ה-micro:bit.'],
-  [/dht/i, 'חיישן טמפרטורה ולחות DHT11/DHT22', 'החיישן הזה צריך מדידת זמנים של מיליונית שנייה, ו-MicroPython איטי מדי בשבילו. אפשר להחליף בחיישן I2C כמו DHT20 או AHT20.'],
-  [/\bir|irv2|infrared|remote/i, 'מקלט לשלט IR', 'קליטה של שלט IR צריכה מדידת זמנים מהירה, ואין לה ספרייה ב-MicroPython של micro:bit. במקום שלט IR אפשר להשתמש ב-micro:bit שני כשלט, עם לבני הרדיו.'],
-  [/ws2812|neopixel|sendws2812|light::/i, 'נורות צבעוניות (NeoPixel / WS2812)', 'בגלריה יש כבר הרחבה "נורות NeoPixel" שעובדת גם בסימולטור. משתמשים בה במקום הלבנים האלה.'],
-  [/sonar|ultrason|sr04/i, 'חיישן מרחק על-קולי', 'בגלריה יש כבר הרחבה "חיישן מרחק".'],
-  [/servo/i, 'מנוע סרוו', 'בגלריה יש כבר הרחבה "מנוע סרוו".'],
+  [/ds18b20|dstemp|onewire|one_wire/i, 'DS18B20 temperature sensor (1-Wire)', 'MicroPython on the micro:bit has no 1-Wire, so this sensor cannot be read. Use a sensor that connects over I2C instead, such as DHT20 or AHT20 (an extension for it is easy to write), or the micro:bit\'s own temperature.'],
+  [/dht/i, 'DHT11/DHT22 temperature and humidity sensor', 'This sensor needs timing of millionths of a second, and MicroPython is too slow for it. Use an I2C sensor such as DHT20 or AHT20 instead.'],
+  [/\bir|irv2|infrared|remote/i, 'IR remote receiver', 'Reading an IR remote needs fast timing, and MicroPython on the micro:bit has no library for it. A second micro:bit with the radio blocks can be the remote instead.'],
+  [/ws2812|neopixel|sendws2812|light::/i, 'Colour lights (NeoPixel / WS2812)', 'The gallery already has the "NeoPixel lights" extension, which also works in the simulator. Use it instead of these blocks.'],
+  [/sonar|ultrason|sr04/i, 'Ultrasonic distance sensor', 'The gallery already has the "Distance sensor" extension.'],
+  [/servo/i, 'Servo motor', 'The gallery already has the "Servo motor" extension.'],
 ];
 function tips() {
   const box = $('tips');
@@ -1338,12 +1338,12 @@ function tips() {
   const nl = Object.keys(need);
   if (nl.length) {
     const auto = true;
-    h += '<div class="tip"><h3>🌐 חסרים תרגומים</h3><p>' + nl.map(l => H(LANGS[l]) + ': ' + need[l] + ' לבנים').join(' · ') + '.</p>' +
-      '<div class="row">' + (auto ? '<button class="primary" id="trAuto">🌐 תרגום אוטומטי</button>' : '') +
-      '<button id="trCopy">📋 העתקת הטקסטים לתרגום</button></div>' +
-      '<p class="muted">התרגום האוטומטי משתמש בשירות החינמי MyMemory (ואם הוא לא זמין, בתרגום של Chrome). התרגום לא מושלם: כדאי לעבור עליו. ' +
-      'אפשר גם להעתיק את הטקסטים, להדביק אותם ב-Claude או ב-Google Translate, ולהדביק את התשובה כאן:</p>' +
-      '<textarea id="trPaste" rows="4" placeholder="1 | עברית | عربي | Español"></textarea><div class="row"><button id="trApply">📥 הכנסת התרגום</button></div><div id="trMsg"></div></div>';
+    h += '<div class="tip"><h3>🌐 Missing translations</h3><p>' + nl.map(l => H(LANGS[l]) + ': ' + need[l] + ' blocks').join(' · ') + '.</p>' +
+      '<div class="row">' + (auto ? '<button class="primary" id="trAuto">🌐 Translate automatically</button>' : '') +
+      '<button id="trCopy">📋 Copy the texts to translate</button></div>' +
+      '<p class="muted">Automatic translation uses the free MyMemory service (and Chrome\'s translator if MyMemory is not available). It is not perfect: check it. ' +
+      'You can also copy the texts, paste them into Claude or Google Translate, and paste the answer here:</p>' +
+      '<textarea id="trPaste" rows="4" placeholder="1 | Hebrew | Arabic | Spanish"></textarea><div class="row"><button id="trApply">📥 Use the translation</button></div><div id="trMsg"></div></div>';
   }
   /* C++ */
   const cppFns = rep ? rep.cpp || [] : [];
@@ -1352,10 +1352,10 @@ function tips() {
     const hit = rep.blocks.filter(b => b.notes.some(n => /^C\+\+/.test(n)));
     const key = cppFns.concat(cppFiles).join(' ');
     const found = CPP_TIPS.filter(t => t[0].test(key));
-    h += '<div class="tip"><h3>⚙️ קוד C++</h3><p>קוד C++ רץ בתוך הקושחה של MakeCode, והממיר יודע לתרגם רק TypeScript. ' +
-      (hit.length ? hit.length + ' לבנים תלויות בו וסומנו ❌: ' + hit.map(b => '<span class="ltr">' + H(b.name.split('.').pop()) + '</span>').join(', ') + '.' : 'אף לבנה שנבחרה לא תלויה בו, אז אפשר להמשיך.') + '</p>' +
+    h += '<div class="tip"><h3>⚙️ C++ code</h3><p>C++ code runs inside the MakeCode firmware, and the converter can only translate TypeScript. ' +
+      (hit.length ? hit.length + ' blocks depend on it and are marked ❌: ' + hit.map(b => '<span class="ltr">' + H(b.name.split('.').pop()) + '</span>').join(', ') + '.' : 'None of the chosen blocks depends on it, so you can go on.') + '</p>' +
       (found.length ? '<ul>' + found.map(t => '<li><b>' + H(t[1]) + ':</b> ' + H(t[2]) + '</li>').join('') + '</ul>' : '') +
-      (hit.length ? '<p>אפשר לבקש שהלבנים האלה ייכתבו ידנית ב-MicroPython:</p><div class="row"><button id="cppAsk">📋 העתקת בקשה לכתיבה ידנית</button></div><div id="cppMsg"></div>' : '') + '</div>';
+      (hit.length ? '<p>You can ask for these blocks to be written by hand in MicroPython:</p><div class="row"><button id="cppAsk">📋 Copy a request to write them by hand</button></div><div id="cppMsg"></div>' : '') + '</div>';
   }
   box.innerHTML = h;
   box.classList.toggle('hide', !h);
@@ -1365,16 +1365,16 @@ function tips() {
   if ($('trApply')) $('trApply').onclick = applyPasted;
   if ($('cppAsk')) $('cppAsk').onclick = () => {
     const hit = rep.blocks.filter(b => b.notes.some(n => /^C\+\+/.test(n)));
-    const t = 'אפשר לכתוב ידנית ב-MicroPython, בפורמט microbitext, את הלבנים האלה מההרחבה ' + (cur.url || '') + ' ?\n' +
-      hit.map(b => '- ' + b.name + ': "' + asObj(b.block.text).en + '" (' + b.notes.join(', ') + ')').join('\n') + '\nקבצי C++: ' + cppFiles.join(', ');
-    copyText(t, 'cppMsg', 'הבקשה הועתקה. הדביקו אותה בשיחה עם Claude.');
+    const t = 'Could you write these blocks by hand in MicroPython, in the microbitext format? They are from the extension ' + (cur.url || '') + '\n' +
+      hit.map(b => '- ' + b.name + ': "' + asObj(b.block.text).en + '" (' + b.notes.join(', ') + ')').join('\n') + '\nC++ files: ' + cppFiles.join(', ');
+    copyText(t, 'cppMsg', 'The request is copied. Paste it into a chat with Claude.');
   };
 }
 function copyText(t, where, ok) {
   const done = () => msg(where, ok, 'ok');
   if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => fallback());
   else fallback();
-  function fallback() { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) { msg(where, 'לא הצלחתי להעתיק', 'err'); } a.remove(); }
+  function fallback() { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) { msg(where, 'Could not copy', 'err'); } a.remove(); }
 }
 /* what is typed in the fields goes back into the extension, so a new fill() keeps it */
 function syncFields() {
@@ -1463,7 +1463,7 @@ async function translateItems(items, progress, mayDownload) {
     const todo = items.filter(x => !x.has(l));
     if (!todo.length) continue;
     let n = 0, chrome;
-    const show = () => progress && progress('<span class="spin"></span> מתרגם ל' + LANGS[l] + ' ' + n + '/' + todo.length);
+    const show = () => progress && progress('<span class="spin"></span> Translating to ' + LANGS[l] + ' ' + n + '/' + todo.length);
     show();
     /* four at a time */
     const queue = todo.slice();
@@ -1492,8 +1492,8 @@ async function translateItems(items, progress, mayDownload) {
   }
   return {done, bad, missingLangs};
 }
-const trReport = r => 'תורגמו ' + r.done + ' טקסטים' + (r.bad ? ', ' + r.bad + ' לא הצליחו' : '') +
-  (r.missingLangs && r.missingLangs.length ? '. ל' + r.missingLangs.join(' ול') + ' לא היה תרגום אוטומטי זמין עכשיו (אולי נגמרה המכסה היומית). אפשר לנסות שוב מחר, או להשתמש בהעתקה ל-Claude' : '') + '. כדאי לעבור על התרגום.';
+const trReport = r => 'Translated ' + r.done + ' texts' + (r.bad ? ', ' + r.bad + ' did not work' : '') +
+  (r.missingLangs && r.missingLangs.length ? '. No automatic translation was available now for ' + r.missingLangs.join(' and ') + ' (maybe the daily limit is used up). Try again tomorrow, or copy the texts to Claude' : '') + '. Check the translation.';
 async function autoTranslate(silent) {
   const btn = $('trAuto'); if (btn) btn.disabled = true;
   try {
@@ -1501,7 +1501,7 @@ async function autoTranslate(silent) {
     msg('convMsg2', '');
     fill();
     msg('tipsMsg', '🌐 ' + trReport(r), 'ok');
-  } catch (e) { msg('tipsMsg', 'התרגום האוטומטי לא הצליח: ' + H(e.message) + '. אפשר להשתמש בהעתקה.', 'err'); if (btn) btn.disabled = false; }
+  } catch (e) { msg('tipsMsg', 'Automatic translation did not work: ' + H(e.message) + '. You can copy the texts instead.', 'err'); if (btn) btn.disabled = false; }
 }
 function copyForTranslation() {
   const items = textItems();
@@ -1509,7 +1509,7 @@ function copyForTranslation() {
     'Keep %1, %2… exactly as they are. Answer with one line per item, in this form: number | Hebrew | Arabic | Spanish\n\n' +
     items.map((x, i) => (i + 1) + ' | ' + x.get()).join('\n');
   cur.trItems = items;
-  copyText(t, 'trMsg', 'הועתקו ' + items.length + ' טקסטים. הדביקו אותם ב-Claude או ב-Google Translate, ואת התשובה הדביקו בתיבה ולחצו "הכנסת התרגום".');
+  copyText(t, 'trMsg', 'Copied ' + items.length + ' texts. Paste them into Claude or Google Translate, paste the answer in the box and click "Use the translation".');
 }
 function applyPasted() {
   const items = cur.trItems || textItems();
@@ -1526,7 +1526,7 @@ function applyPasted() {
     });
   }
   fill();
-  msg('tipsMsg', n ? 'הוכנסו ' + n + ' תרגומים' + (bad ? ', ' + bad + ' לא נכנסו כי חסר בהם %1 או %2' : '') + '.' : 'לא מצאתי שורות בצורה "1 | עברית | عربي | Español".', n ? 'ok' : 'err');
+  msg('tipsMsg', n ? 'Added ' + n + ' translations' + (bad ? ', ' + bad + ' were left out because %1 or %2 was missing' : '') + '.' : 'No lines found in the form "1 | Hebrew | Arabic | Spanish".', n ? 'ok' : 'err');
 }
 $('blocks').addEventListener('change', ev => {
   const tr = ev.target.closest('tr'); if (!tr) return;
@@ -1545,36 +1545,36 @@ function finalExt() {
   const nm = {en: $('nEn').value.trim(), he: $('nHe').value.trim(), ar: $('nAr').value.trim(), es: $('nEs').value.trim()};
   const ds = {en: $('dEn').value.trim(), he: $('dHe').value.trim()};
   for (const o of [nm, ds]) for (const k of Object.keys(o)) if (!o[k]) delete o[k];
-  if (!Object.keys(nm).length) throw new Error('חסר שם להרחבה');
+  if (!Object.keys(nm).length) throw new Error('The extension has no name');
   e.name = nm; e.description = Object.keys(ds).length ? ds : '';
   e.id = $('eId').value.trim().toLowerCase(); e.icon = $('eIcon').value.trim() || '🧩'; e.colour = $('eColour').value;
   e.tags = $('eTag').value ? [$('eTag').value] : [];
   e.blocks = e.blocks.filter(b => cur.include.has(b.id));
-  if (!e.blocks.length) throw new Error('לא סומנה אף לבנה');
+  if (!e.blocks.length) throw new Error('No block is ticked');
   const pr = prune($('helper').value, e.blocks);
   e.helper = pr.py;
   cur.pruned = pr;
   e.version = (Number(cur.ext.version) || 1);
   let c;
-  try { c = EXTCHECK.clean(e); } catch (err) { throw new Error(whyBad(err.message) + '. אפשר להוריד את הסימון ✓ מהלבנה הזאת.'); }
+  try { c = EXTCHECK.clean(e); } catch (err) { throw new Error(whyBad(err.message) + '. You can untick ✓ this block.'); }
   if (e.source) c.source = String(e.source).slice(0, 300);
   return c;
 }
-const prunedNote = () => cur.pruned && cur.pruned.kept < cur.pruned.all ? ' נכנסו רק ' + cur.pruned.kept + ' מתוך ' + cur.pruned.all + ' פונקציות, אלה שהלבנות המסומנות צריכות.' : '';
-function withExt(fn) { return async () => { try { await fn(finalExt()); } catch (err) { msg('saveMsg', 'יש בעיה: ' + H(err.message), 'err'); } }; }
+const prunedNote = () => cur.pruned && cur.pruned.kept < cur.pruned.all ? ' Only ' + cur.pruned.kept + ' of ' + cur.pruned.all + ' functions went in: the ones the ticked blocks need.' : '';
+function withExt(fn) { return async () => { try { await fn(finalExt()); } catch (err) { msg('saveMsg', 'There is a problem: ' + H(err.message), 'err'); } }; }
 $('dl').onclick = withExt(async e => {
   const blob = new Blob([JSON.stringify({microbitext: 1, version: new Date().toISOString().slice(0, 10), extensions: [e]}, null, 1)], {type: 'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'microbitext.json'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  msg('saveMsg', 'הקובץ נשמר.' + prunedNote(), 'ok');
+  msg('saveMsg', 'The file is saved.' + prunedNote(), 'ok');
 });
 $('submit').onclick = withExt(async e => {
   await addDoc(collection(db, 'pending'), {ext: JSON.stringify(e), name: tx(e.name), id: e.id, by: me.email.toLowerCase(), at: serverTimestamp()});
-  msg('saveMsg', 'נשלח לאישור. כשהמפתח יאשר, ההרחבה תופיע בגלריה.' + prunedNote(), 'ok');
+  msg('saveMsg', 'Sent for approval. When the developer approves it, the extension appears in the gallery.' + prunedNote(), 'ok');
 });
 $('publish').onclick = withExt(async e => {
   const g = await publish(e);
-  msg('saveMsg', 'ההרחבה "' + H(tx(e.name)) + '" פורסמה. בגלריה יש עכשיו ' + g.extensions.length + ' הרחבות.' + prunedNote(), 'ok');
+  msg('saveMsg', 'The extension "' + H(tx(e.name)) + '" is published. The gallery now has ' + g.extensions.length + ' extensions.' + prunedNote(), 'ok');
 });
 
 /* ---------- the gallery (only the developer writes it) ---------- */
@@ -1594,7 +1594,7 @@ async function publish(e) {
   /* the first time, the gallery starts from the one inside the app, so its extensions stay */
   const g = (await readGallery()) || JSON.parse(JSON.stringify(BUILTIN));
   const old = g.extensions.findIndex(x => x.id === e.id);
-  if (old >= 0 && (g.extensions[old].source || '') !== (e.source || '') && !confirmReplace(e.id)) throw new Error('בגלריה כבר יש הרחבה אחרת עם המזהה "' + e.id + '". שנו את המזהה, או לחצו שוב כדי להחליף אותה.');
+  if (old >= 0 && (g.extensions[old].source || '') !== (e.source || '') && !confirmReplace(e.id)) throw new Error('The gallery already has another extension with the id "' + e.id + '". Change the id, or click again to replace it.');
   if (old >= 0) { e.version = Math.max(Number(e.version) || 1, (Number(g.extensions[old].version) || 1) + 1); g.extensions[old] = e; }
   else g.extensions.push(e);
   return writeGallery(g);
@@ -1607,22 +1607,22 @@ async function loadGalleryList() {
   try {
     const g = await readGallery();
     const pack = g || BUILTIN;
-    $('galInfo').textContent = g ? 'עודכנה לאחרונה: ' + new Date(g.version).toLocaleString('he-IL') + '. התוכנה של הילדים קוראת את הגלריה הזאת.'
-      : 'עוד לא פורסמה גלריה, אז הילדים רואים את הגלריה שבתוך התוכנה (' + BUILTIN.extensions.length + ' הרחבות).';
+    $('galInfo').textContent = g ? 'Last updated: ' + new Date(g.version).toLocaleString('en-GB') + '. The children\'s app reads this gallery.'
+      : 'No gallery has been published yet, so the children see the gallery inside the app (' + BUILTIN.extensions.length + ' extensions).';
     $('galList').innerHTML = pack.extensions.map(e => '<div class="item" data-id="' + H(e.id) + '"><span class="ico">' + H(e.icon || '🧩') + '</span><b>' + H(tx(e.name)) + '</b>' +
-      '<span class="chip ltr">' + H(e.id) + '</span><span class="chip">' + e.blocks.length + ' לבנים</span><span class="grow"></span>' +
-      '<button class="edit">✏️ עריכה</button>' + (g ? '<button class="bad rm">✕ הסרה מהגלריה</button>' : '') + '</div>').join('');
+      '<span class="chip ltr">' + H(e.id) + '</span><span class="chip">' + e.blocks.length + ' blocks</span><span class="grow"></span>' +
+      '<button class="edit">✏️ Edit</button>' + (g ? '<button class="bad rm">✕ Remove from the gallery</button>' : '') + '</div>').join('');
     $('galList').onclick = async ev => {
       const it = ev.target.closest('.item'); if (!it) return;
       const e = pack.extensions.find(x => x.id === it.dataset.id);
       if (ev.target.closest('.edit')) openExt(e);
       if (ev.target.closest('.rm')) {
-        if (ev.target.dataset.sure !== '1') { ev.target.dataset.sure = '1'; ev.target.textContent = 'בטוח? לחצו שוב'; return; }
+        if (ev.target.dataset.sure !== '1') { ev.target.dataset.sure = '1'; ev.target.textContent = 'Sure? Click again'; return; }
         g.extensions = g.extensions.filter(x => x.id !== e.id);
         await writeGallery(g); loadGalleryList();
       }
     };
-  } catch (e) { msg('galMsg', 'לא הצלחתי לקרוא את הגלריה: ' + H(e.message), 'err'); $('galList').innerHTML = ''; }
+  } catch (e) { msg('galMsg', 'Could not read the gallery: ' + H(e.message), 'err'); $('galList').innerHTML = ''; }
 }
 $('galTr').onclick = async () => {
   const b = $('galTr'); b.disabled = true;
@@ -1635,43 +1635,43 @@ $('galTr').onclick = async () => {
     }
     if (tot.done) await writeGallery(g);
     loadGalleryList();
-    msg('galMsg', '🌐 ' + trReport(Object.assign(tot, {missingLangs: [...missing]})) + (tot.done ? ' הגלריה פורסמה מחדש.' : ''), 'ok');
-  } catch (e) { msg('galMsg', 'התרגום לא הצליח: ' + H(e.message), 'err'); }
+    msg('galMsg', '🌐 ' + trReport(Object.assign(tot, {missingLangs: [...missing]})) + (tot.done ? ' The gallery is published again.' : ''), 'ok');
+  } catch (e) { msg('galMsg', 'The translation did not work: ' + H(e.message), 'err'); }
   b.disabled = false;
 };
 $('galSeed').onclick = async ev => {
   const b = ev.currentTarget;
-  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'בטוח? הגלריה תחזור ל-' + BUILTIN.extensions.length + ' ההרחבות שבתוך התוכנה'; return; }
-  b.dataset.sure = ''; b.textContent = '↺ התחלה מהגלריה שבתוך התוכנה';
-  try { await writeGallery(JSON.parse(JSON.stringify(BUILTIN))); loadGalleryList(); msg('galMsg', 'הגלריה פורסמה מחדש.', 'ok'); }
-  catch (e) { msg('galMsg', 'לא הצלחתי: ' + H(e.message), 'err'); }
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? The gallery goes back to the ' + BUILTIN.extensions.length + ' extensions inside the app'; return; }
+  b.dataset.sure = ''; b.textContent = '↺ Start from the gallery inside the app';
+  try { await writeGallery(JSON.parse(JSON.stringify(BUILTIN))); loadGalleryList(); msg('galMsg', 'The gallery is published again.', 'ok'); }
+  catch (e) { msg('galMsg', 'Could not do it: ' + H(e.message), 'err'); }
 };
 
 /* ---------- waiting for approval ---------- */
 async function loadPending() {
-  $('pendTitle').textContent = role === 'admin' ? 'ממתינות לאישור' : 'מה ששלחתי (ממתין לאישור)';
+  $('pendTitle').textContent = role === 'admin' ? 'Waiting for approval' : 'What I sent (waiting for approval)';
   $('pendList').innerHTML = '<span class="spin"></span>';
   try {
     const q = role === 'admin' ? collection(db, 'pending') : query(collection(db, 'pending'), where('by', '==', me.email.toLowerCase()));
     const snap = await getDocs(q);
     const items = [];
     snap.forEach(d => items.push({key: d.id, ...d.data()}));
-    if (!items.length) { $('pendList').innerHTML = '<p class="muted">אין כרגע הרחבות שממתינות.</p>'; return; }
+    if (!items.length) { $('pendList').innerHTML = '<p class="muted">No extensions are waiting right now.</p>'; return; }
     $('pendList').innerHTML = items.map(p => '<div class="item" data-k="' + H(p.key) + '"><span class="ico">📦</span><b>' + H(p.name) + '</b><span class="chip ltr">' + H(p.by) + '</span>' +
-      (p.at && p.at.toDate ? '<span class="chip">' + p.at.toDate().toLocaleString('he-IL') + '</span>' : '') + '<span class="grow"></span>' +
-      '<button class="view">👁 תצוגה</button>' + (role === 'admin' ? '<button class="ok yes">✓ אישור</button><button class="bad no">✕ דחייה</button>' : '<button class="bad no">✕ מחיקה</button>') + '</div>').join('');
+      (p.at && p.at.toDate ? '<span class="chip">' + p.at.toDate().toLocaleString('en-GB') + '</span>' : '') + '<span class="grow"></span>' +
+      '<button class="view">👁 View</button>' + (role === 'admin' ? '<button class="ok yes">✓ Approve</button><button class="bad no">✕ Reject</button>' : '<button class="bad no">✕ Delete</button>') + '</div>').join('');
     $('pendList').onclick = async ev => {
       const it = ev.target.closest('.item'); if (!it) return;
       const p = items.find(x => x.key === it.dataset.k);
-      let e; try { e = EXTCHECK.clean(JSON.parse(p.ext)); } catch (err) { alertIn(it, 'הקובץ פגום: ' + err.message); return; }
+      let e; try { e = EXTCHECK.clean(JSON.parse(p.ext)); } catch (err) { alertIn(it, 'The file is damaged: ' + err.message); return; }
       if (ev.target.closest('.view')) openExt(e);
       if (ev.target.closest('.yes')) { await publish(e); await deleteDoc(doc(db, 'pending', p.key)); loadPending(); }
       if (ev.target.closest('.no')) {
-        if (ev.target.dataset.sure !== '1') { ev.target.dataset.sure = '1'; ev.target.textContent = 'בטוח?'; return; }
+        if (ev.target.dataset.sure !== '1') { ev.target.dataset.sure = '1'; ev.target.textContent = 'Sure?'; return; }
         await deleteDoc(doc(db, 'pending', p.key)); loadPending();
       }
     };
-  } catch (e) { $('pendList').innerHTML = '<div class="msg err">לא הצלחתי לקרוא: ' + H(e.message) + '</div>'; }
+  } catch (e) { $('pendList').innerHTML = '<div class="msg err">Could not read: ' + H(e.message) + '</div>'; }
 }
 function alertIn(el, t) { const d = document.createElement('div'); d.className = 'msg err'; d.textContent = t; el.after(d); }
 
@@ -1681,20 +1681,20 @@ async function loadEditors() {
   try {
     const snap = await getDocs(collection(db, 'editors'));
     const list = []; snap.forEach(d => list.push(d.id));
-    $('edList').innerHTML = list.length ? list.map(e => '<div class="item" data-e="' + H(e) + '"><span class="ico">👤</span><b class="ltr">' + H(e) + '</b><span class="grow"></span><button class="bad rm">✕ הסרה</button></div>').join('')
-      : '<p class="muted">עוד אין מורים מורשים.</p>';
+    $('edList').innerHTML = list.length ? list.map(e => '<div class="item" data-e="' + H(e) + '"><span class="ico">👤</span><b class="ltr">' + H(e) + '</b><span class="grow"></span><button class="bad rm">✕ Remove</button></div>').join('')
+      : '<p class="muted">No approved teachers yet.</p>';
     $('edList').onclick = async ev => {
       const it = ev.target.closest('.item'); if (!it || !ev.target.closest('.rm')) return;
-      if (ev.target.dataset.sure !== '1') { ev.target.dataset.sure = '1'; ev.target.textContent = 'בטוח?'; return; }
+      if (ev.target.dataset.sure !== '1') { ev.target.dataset.sure = '1'; ev.target.textContent = 'Sure?'; return; }
       await deleteDoc(doc(db, 'editors', it.dataset.e)); loadEditors();
     };
-  } catch (e) { $('edList').innerHTML = '<div class="msg err">לא הצלחתי לקרוא: ' + H(e.message) + '</div>'; }
+  } catch (e) { $('edList').innerHTML = '<div class="msg err">Could not read: ' + H(e.message) + '</div>'; }
 }
 $('edAdd').onclick = async () => {
   const e = $('edEmail').value.trim().toLowerCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return msg('edMsg', 'זו לא כתובת מייל.', 'err');
-  try { await setDoc(doc(db, 'editors', e), {added: serverTimestamp(), by: me.email.toLowerCase()}); $('edEmail').value = ''; msg('edMsg', H(e) + ' נוסף. עכשיו הוא יכול להיכנס לדף הזה.', 'ok'); loadEditors(); }
-  catch (err) { msg('edMsg', 'לא הצלחתי להוסיף: ' + H(err.message), 'err'); }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return msg('edMsg', 'This is not an e-mail address.', 'err');
+  try { await setDoc(doc(db, 'editors', e), {added: serverTimestamp(), by: me.email.toLowerCase()}); $('edEmail').value = ''; msg('edMsg', H(e) + ' is added. They can now sign in to this page.', 'ok'); loadEditors(); }
+  catch (err) { msg('edMsg', 'Could not add: ' + H(err.message), 'err'); }
 };
 
 </script>
