@@ -103,6 +103,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         </div>
         <p class="muted" style="margin:8px 0 0">מדביקים כתובת של מאגר ב-GitHub, או שורה מ-pxt.json כמו <span class="ltr">github:dfrobot/pxt-maqueen#v1.7.17</span>. הממיר קורא את הלבנים, את התרגומים ואת הקוד.</p>
         <div id="convMsg"></div>
+        <div id="convMsg2"></div>
       </div>
       <div id="editor" class="hide">
         <div class="card hide" id="tips"></div>
@@ -1237,7 +1238,7 @@ $('go').onclick = async () => {
     msg('convMsg', m, 'ok');
     cur.url = u.trim();
     fill();
-    if (missing.length && 'Translator' in self) autoTranslate(true);
+    if (missing.length) autoTranslate(true);
   } catch (e) { msg('convMsg', 'לא הצלחתי לקרוא את ההרחבה. ' + H(e.message === 'no blocks' ? 'לא נמצאו בה לבנים.' : e.message), 'err'); }
   $('go').disabled = false;
 };
@@ -1336,11 +1337,11 @@ function tips() {
   for (const b of e.blocks) { const t = asObj(b.text); for (const l of Object.keys(LANGS)) if (!t[l]) need[l] = (need[l] || 0) + 1; }
   const nl = Object.keys(need);
   if (nl.length) {
-    const auto = 'Translator' in self;
+    const auto = true;
     h += '<div class="tip"><h3>🌐 חסרים תרגומים</h3><p>' + nl.map(l => H(LANGS[l]) + ': ' + need[l] + ' לבנים').join(' · ') + '.</p>' +
-      '<div class="row">' + (auto ? '<button class="primary" id="trAuto">🌐 תרגום אוטומטי (בדפדפן)</button>' : '') +
+      '<div class="row">' + (auto ? '<button class="primary" id="trAuto">🌐 תרגום אוטומטי</button>' : '') +
       '<button id="trCopy">📋 העתקת הטקסטים לתרגום</button></div>' +
-      '<p class="muted">' + (auto ? 'התרגום האוטומטי רץ בתוך Chrome, בלי אינטרנט ובלי חשבון. התרגום לא מושלם: כדאי לעבור עליו. ' : 'בדפדפן הזה אין תרגום מובנה (יש ב-Chrome החדש במחשב). ') +
+      '<p class="muted">התרגום האוטומטי משתמש בשירות החינמי MyMemory (ואם הוא לא זמין, בתרגום של Chrome). התרגום לא מושלם: כדאי לעבור עליו. ' +
       'אפשר גם להעתיק את הטקסטים, להדביק אותם ב-Claude או ב-Google Translate, ולהדביק את התשובה כאן:</p>' +
       '<textarea id="trPaste" rows="4" placeholder="1 | עברית | عربي | Español"></textarea><div class="row"><button id="trApply">📥 הכנסת התרגום</button></div><div id="trMsg"></div></div>';
   }
@@ -1405,50 +1406,98 @@ function itemsOf(e) {
 }
 /* %1 %2 must come back exactly */
 const ph = s => (String(s).match(/%\d+/g) || []).sort().join(',');
-/* Chrome's built-in translator; Hebrew is "he" in new Chrome and "iw" in older */
+/* ---------- translating: MyMemory first (free, no key; the signed-in e-mail gives 50,000 characters a day),
+   then Chrome's built-in translator, which may need to download its language first ---------- */
+const MM_CODES = {he: 'he', ar: 'ar', es: 'es'};
 const TR_CODES = {he: ['he', 'iw'], ar: ['ar'], es: ['es']};
-async function getTranslator(l, mayDownload) {
+const decode = s => { const d = document.createElement('textarea'); d.innerHTML = s; return d.value; };
+const CACHE_KEY = 'mbx-tr-cache';
+let trCache = {};
+try { trCache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch (e) {}
+const saveCache = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(trCache)); } catch (e) {} };
+let mmOff = false;   /* after "no more translations today" or no answer, the rest goes to Chrome */
+async function mmTranslate(text, l) {
+  if (mmOff) throw new Error('off');
+  const ck = l + '|' + text;
+  if (trCache[ck]) return trCache[ck];
+  const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=en|' + MM_CODES[l] + (me && me.email ? '&de=' + encodeURIComponent(me.email) : '');
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
+  let j;
+  try { const r = await fetch(url, {signal: ctl.signal}); j = await r.json(); }
+  catch (e) { mmOff = true; throw e; }
+  finally { clearTimeout(t); }
+  const out = j && j.responseData && j.responseData.translatedText;
+  if (!out || Number(j.responseStatus) !== 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID/i.test(out)) { mmOff = true; throw new Error(out || 'no answer'); }
+  const v = decode(out);
+  trCache[ck] = v;
+  return v;
+}
+async function chromeTranslator(l, mayDownload) {
+  if (!('Translator' in self)) return null;
   for (const code of TR_CODES[l]) {
     let av;
     try { av = await Translator.availability({sourceLanguage: 'en', targetLanguage: code}); } catch (e) { continue; }
     if (av === 'unavailable') continue;
-    if (av !== 'available' && !mayDownload) return 'download';
-    return Translator.create({sourceLanguage: 'en', targetLanguage: code});
+    if (av !== 'available' && !mayDownload) return null;
+    /* never wait forever: a download that does not finish in 2 minutes is given up */
+    return await Promise.race([Translator.create({sourceLanguage: 'en', targetLanguage: code}), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 120000))]).catch(() => null);
   }
   return null;
+}
+/* one text, keeping %1 %2: they travel as [1] [2]; if the translator moves or drops one, the pieces between them are translated one by one */
+async function translateOne(fn, src) {
+  let out = (await fn(src.replace(/%(\d+)/g, '[$1]'))).replace(/\[\s*(\d+)\s*\]/g, '%$1');
+  if (ph(out) !== ph(src)) {
+    const parts = [];
+    for (const p of src.split(/(%\d+)/)) parts.push(/^%\d+$/.test(p) || !p.trim() ? p : await fn(p.trim()));
+    out = parts.join(' ').replace(/\s+/g, ' ').trim();
+  }
+  return ph(out) === ph(src) ? out : null;
 }
 async function translateItems(items, progress, mayDownload) {
   let done = 0, bad = 0;
   const missingLangs = [];
+  mmOff = false;
   for (const l of Object.keys(LANGS)) {
     const todo = items.filter(x => !x.has(l));
     if (!todo.length) continue;
-    if (progress) progress('<span class="spin"></span> מתרגם ל' + LANGS[l] + '… (בפעם הראשונה Chrome מוריד את התרגום, זה יכול לקחת דקה)');
-    const tr = await getTranslator(l, mayDownload);
-    if (tr === 'download') return {done, bad, needClick: true};
-    if (!tr) { missingLangs.push(LANGS[l]); continue; }
-    for (const x of todo) {
-      const src = x.get();
-      /* the inputs become [1] [2] so the translator keeps them */
-      let out = await tr.translate(src.replace(/%(\d+)/g, '[$1]'));
-      out = out.replace(/\[\s*(\d+)\s*\]/g, '%$1');
-      if (ph(out) !== ph(src)) {
-        /* the translator moved an input: translate the pieces between the inputs one by one */
-        const outParts = [];
-        for (const p of src.split(/(%\d+)/)) outParts.push(/^%\d+$/.test(p) || !p.trim() ? p : (await tr.translate(p.trim())));
-        out = outParts.join(' ').replace(/\s+/g, ' ').trim();
+    let n = 0, chrome;
+    const show = () => progress && progress('<span class="spin"></span> מתרגם ל' + LANGS[l] + ' ' + n + '/' + todo.length);
+    show();
+    /* four at a time */
+    const queue = todo.slice();
+    const left = [];
+    const worker = async () => {
+      while (queue.length) {
+        const x = queue.shift();
+        let out = null;
+        try { out = await translateOne(t => mmTranslate(t, l), x.get()); } catch (e) { left.push(x); continue; }
+        if (out) { x.set(l, out); done++; } else bad++;
+        n++; show();
       }
-      if (ph(out) === ph(src)) { x.set(l, out); done++; } else bad++;
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    saveCache();
+    if (left.length) {
+      chrome = await chromeTranslator(l, mayDownload);
+      if (!chrome) { missingLangs.push(LANGS[l]); continue; }
+      for (const x of left) {
+        let out = null;
+        try { out = await translateOne(t => chrome.translate(t), x.get()); } catch (e) {}
+        if (out) { x.set(l, out); done++; } else bad++;
+        n++; show();
+      }
     }
   }
   return {done, bad, missingLangs};
 }
-const trReport = r => 'תורגמו ' + r.done + ' טקסטים' + (r.bad ? ', ' + r.bad + ' לא הצליחו' : '') + (r.missingLangs && r.missingLangs.length ? '. אין ב-Chrome הזה תרגום ל' + r.missingLangs.join(' ול') : '') + '. כדאי לעבור על התרגום.';
+const trReport = r => 'תורגמו ' + r.done + ' טקסטים' + (r.bad ? ', ' + r.bad + ' לא הצליחו' : '') +
+  (r.missingLangs && r.missingLangs.length ? '. ל' + r.missingLangs.join(' ול') + ' לא היה תרגום אוטומטי זמין עכשיו (אולי נגמרה המכסה היומית). אפשר לנסות שוב מחר, או להשתמש בהעתקה ל-Claude' : '') + '. כדאי לעבור על התרגום.';
 async function autoTranslate(silent) {
   const btn = $('trAuto'); if (btn) btn.disabled = true;
   try {
-    const r = await translateItems(textItems(), t => msg('trMsg', t), !silent);
-    if (r.needClick) { if (btn) btn.disabled = false; msg('trMsg', 'לחצו "תרגום אוטומטי" פעם אחת כדי ש-Chrome יוריד את התרגום.', ''); return; }
+    const r = await translateItems(textItems(), t => { msg('trMsg', t); msg('convMsg2', t); }, !silent);
+    msg('convMsg2', '');
     fill();
     msg('tipsMsg', '🌐 ' + trReport(r), 'ok');
   } catch (e) { msg('tipsMsg', 'התרגום האוטומטי לא הצליח: ' + H(e.message) + '. אפשר להשתמש בהעתקה.', 'err'); if (btn) btn.disabled = false; }
@@ -1577,7 +1626,6 @@ async function loadGalleryList() {
 $('galTr').onclick = async () => {
   const b = $('galTr'); b.disabled = true;
   try {
-    if (!('Translator' in self)) throw new Error('בדפדפן הזה אין תרגום מובנה. צריך Chrome חדש במחשב.');
     const g = (await readGallery()) || JSON.parse(JSON.stringify(BUILTIN));
     let tot = {done: 0, bad: 0}, missing = new Set();
     for (const e of g.extensions) {
