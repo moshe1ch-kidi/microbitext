@@ -58,6 +58,11 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 .center{text-align:center;padding:40px 20px}
 .swatch{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);padding:0}
 .hide{display:none!important}
+.tip{border-inline-start:4px solid var(--accent);padding:4px 14px;margin:6px 0 14px}
+.tip h3{margin:4px 0 6px;font-size:16px}
+.tip ul{margin:6px 0;padding-inline-start:20px}
+.tip li{margin:4px 0}
+.tip textarea{direction:rtl;text-align:right;font-family:var(--f-ui)}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
@@ -100,6 +105,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         <div id="convMsg"></div>
       </div>
       <div id="editor" class="hide">
+        <div class="card hide" id="tips"></div>
+        <div id="tipsMsg"></div>
         <div class="card">
           <h2>2. פרטי ההרחבה</h2>
           <div class="grid2">
@@ -195,7 +202,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       if (c === ' ' || c === '\t' || c === '\r') { i++; continue; }
       if (c === '/' && src[i + 1] === '/') { const e = src.indexOf('\n', i); push({k: 'cm', v: src.slice(i, e < 0 ? n : e)}); i = e < 0 ? n : e; continue; }
       if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); push({k: 'bc', v: src.slice(i, e < 0 ? n : e + 2)}); i = e < 0 ? n : e + 2; continue; }
-      if (/[A-Za-z_$]/.test(c)) { let j = i + 1; while (j < n && /[\w$]/.test(src[j])) j++; push({k: 'id', v: src.slice(i, j)}); i = j; continue; }
+      if (/[A-Za-z_$]/.test(c)) { let j = i + 1; while (j < n && /[\w$]/.test(src[j])) j++; push({k: 'id', v: src.slice(i, j).replace(/\$/g, '_S')}); i = j; continue; }
       if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1]))) {
         let j = i;
         if (c === '0' && /[xXbBoO]/.test(src[i + 1])) { j = i + 2; while (j < n && /[0-9a-fA-F_]/.test(src[j])) j++; }
@@ -363,14 +370,24 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     Button: n => ({A: 'button_a', B: 'button_b', AB: 'button_a'})[n],
   };
   class Conv {
-    constructor(ctx) { this.ctx = ctx; this.warn = new Set(); this.fail = new Set(); this.globals = new Set(); this.uses = new Set(); this.locals = new Set(); }
+    constructor(ctx) { this.ctx = ctx; this.warn = new Set(); this.fail = new Set(); this.globals = new Set(); this.uses = new Set(); this.locals = new Set(); this.pre = []; this.tmp = 0; }
+    /* an assignment inside an expression (--n, i++, (a = b)) is moved to a line before the statement,
+       because MicroPython on the micro:bit V1 has no := */
+    val(e) {
+      if (!e.assign) return e;
+      this.warn.add('assignment moved before the line');
+      this.noteAssign(e.target);
+      if (e.post) { const t = '_t' + (++this.tmp); this.pre.push(t + ' = ' + e.target); this.pre.push(e.code); return {code: t}; }
+      this.pre.push(e.code);
+      return {code: e.target};
+    }
     run(t) { this.t = t; this.i = 0; }
     peek(o) { return this.t[this.i + (o || 0)]; }
     is(v, o) { const z = this.peek(o); return z && (z.k === 'op' || z.k === 'id') && z.v === v; }
     take(v) { const z = this.t[this.i]; if (v !== undefined && (!z || z.v !== v)) throw new Error('expected ' + v + (z ? ' at ' + z.v : '')); this.i++; return z; }
     /* expressions */
     /* an assignment (x = 1, i++) is fine as a statement, not inside another expression */
-    expr() { const e = this.assign(); if (e.assign) this.fail.add('assignment inside an expression'); return e; }
+    expr() { return this.val(this.assign()); }
     assign() {
       const left = this.ternary();
       const z = this.peek();
@@ -388,7 +405,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     }
     binary(minP) {
       let left = this.unary();
-      const chk = e => { if (e.assign) this.fail.add('assignment inside an expression'); return e; };
+      const chk = e => this.val(e);
       for (;;) {
         const z = this.peek();
         if (!z) break;
@@ -396,7 +413,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         const p = PREC[z.v];
         if (!p || p <= minP || (z.k === 'id' && z.v !== 'instanceof' && z.v !== 'in')) break;
         this.i++;
-        chk(left);
+        left = chk(left);
         const right = chk(this.binary(p));
         let op = PYOP[z.v] || z.v;
         if (z.v === '>>>') this.warn.add('>>>');
@@ -413,11 +430,11 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     unary() {
       const z = this.peek();
       if (z && z.k === 'op' && (z.v === '!' || z.v === '-' || z.v === '+' || z.v === '~')) {
-        this.i++; const e = this.unary();
+        this.i++; const e = this.val(this.unary());
         const inner = e.p !== undefined && e.p < 13 ? '(' + e.code + ')' : e.code;
         return {code: (z.v === '!' ? 'not ' : z.v) + inner, p: z.v === '!' ? 2.5 : 13};
       }
-      if (z && z.k === 'op' && (z.v === '++' || z.v === '--')) { this.i++; const e = this.unary(); return {assign: true, code: e.code + (z.v === '++' ? ' += 1' : ' -= 1'), target: e.code}; }
+      if (z && z.k === 'op' && (z.v === '++' || z.v === '--')) { this.i++; const e = this.unary(); return {assign: true, code: e.code + (z.v === '++' ? ' += 1' : ' -= 1'), target: e.code, prefix: true}; }
       if (z && z.k === 'id' && z.v === 'typeof') { this.i++; this.unary(); this.fail.add('typeof'); return {code: "''"}; }
       if (z && z.k === 'op' && z.v === '<') { this.typeTokens(); return this.unary(); }
       return this.postfix(this.primary());
@@ -500,6 +517,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     }
     local(n) {
       const c = this.ctx;
+      if (c.shims && c.shims[n] && !this.locals.has(n)) this.fail.add('C++: ' + c.shims[n]);
       if (c.funcNames.has(n) && !this.locals.has(n)) return {code: c.pref + n, fn: true};
       if (c.varNames.has(n) && !this.locals.has(n)) return {code: c.pref + n, gv: n};
       if (c.params.has(n)) return {code: n, pin: c.pinParams.has(n)};
@@ -565,6 +583,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         'Math.sin': () => { this.uses.add('math'); return 'math.sin(' + A(0) + ')'; },
         'Math.cos': () => { this.uses.add('math'); return 'math.cos(' + A(0) + ')'; },
         'Math.atan2': () => { this.uses.add('math'); return 'math.atan2(' + A(0) + ', ' + A(1) + ')'; },
+        'Math.clamp': () => 'max(' + A(0) + ', min(' + A(1) + ', ' + A(2) + '))',
         'Math.constrain': () => 'max(' + A(1) + ', min(' + A(2) + ', ' + A(0) + '))',
         'Math.map': () => '(' + A(3) + ' + (' + A(0) + ' - ' + A(1) + ') * (' + A(4) + ' - ' + A(3) + ') / (' + A(2) + ' - ' + A(1) + '))',
         'Math.randomRange': () => { this.uses.add('random'); return 'random.randint(' + A(0) + ', ' + A(1) + ')'; },
@@ -615,7 +634,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         }
         if (z.v === '[') { this.i++; const ix = this.expr(); this.take(']'); e = {code: e.code + '[' + ix.code + ']'}; continue; }
         if (z.v === '(') { const a = this.args().map(x => x.code); e = {code: e.code + '(' + a.join(', ') + ')'}; continue; }
-        if (z.v === '++' || z.v === '--') { this.i++; return {assign: true, code: e.code + (z.v === '++' ? ' += 1' : ' -= 1'), target: e.code}; }
+        if (z.v === '++' || z.v === '--') { this.i++; return {assign: true, code: e.code + (z.v === '++' ? ' += 1' : ' -= 1'), target: e.code, post: true}; }
         return e;
       }
     }
@@ -635,6 +654,13 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       if (m && this.ctx.globalNames.has(m[1]) && target === m[1]) this.globals.add(m[1]);
     }
     stmt(ind) {
+      const outer = this.pre;
+      this.pre = [];
+      let lines;
+      try { lines = this.stmt0(ind); } finally { var mine = this.pre; this.pre = outer; }
+      return mine.map(l => ind + l).concat(lines);
+    }
+    stmt0(ind) {
       const z = this.peek();
       if (!z) return [];
       if (z.v === ';') { this.i++; return []; }
@@ -661,13 +687,18 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
           const out = [ind + 'if ' + c.code + ':', ...this.block(ind + '  ')];
           while (this.is('else')) {
             this.i++;
-            if (this.is('if')) { this.i++; this.take('('); const c2 = this.expr(); this.take(')'); out.push(ind + 'elif ' + c2.code + ':', ...this.block(ind + '  ')); }
+            if (this.is('if')) { this.i++; this.take('('); const n0 = this.pre.length; const c2 = this.expr(); this.take(')'); if (this.pre.length > n0) { this.pre.length = n0; this.fail.add('assignment in else if'); } out.push(ind + 'elif ' + c2.code + ':', ...this.block(ind + '  ')); }
             else { out.push(ind + 'else:', ...this.block(ind + '  ')); break; }
           }
           return out;
         }
-        if (z.v === 'while') { this.i++; this.take('('); const c = this.expr(); this.take(')'); return [ind + 'while ' + c.code + ':', ...this.block(ind + '  ')]; }
-        if (z.v === 'do') { this.i++; const body = this.block(ind + '  '); this.take('while'); this.take('('); const c = this.expr(); this.take(')'); this.endStmt(); return [ind + 'while True:', ...body, ind + '  if not (' + c.code + '):', ind + '    break']; }
+        if (z.v === 'while') {
+          this.i++; this.take('('); const c = this.expr(); this.take(')');
+          const cp = this.pre.splice(0);
+          if (cp.length) return [ind + 'while True:', ...cp.map(l => ind + '  ' + l), ind + '  if not (' + c.code + '):', ind + '    break', ...this.block(ind + '  ')];
+          return [ind + 'while ' + c.code + ':', ...this.block(ind + '  ')];
+        }
+        if (z.v === 'do') { this.i++; const body = this.block(ind + '  '); this.take('while'); this.take('('); const c = this.expr(); this.take(')'); this.endStmt(); const cp = this.pre.splice(0); return [ind + 'while True:', ...body, ...cp.map(l => ind + '  ' + l), ind + '  if not (' + c.code + '):', ind + '    break']; }
         if (z.v === 'for') return this.forStmt(ind);
         if (z.v === 'switch') return this.switchStmt(ind);
         if (z.v === 'return') { this.i++; if (this.is(';') || this.is('}')) { this.endStmt(); return [ind + 'return']; } const e = this.expr(); this.endStmt(); return [ind + 'return ' + e.code]; }
@@ -719,7 +750,9 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       this.i = start;
       const init = this.is(';') ? [] : this.stmt(ind);
       if (this.is(';')) this.i++;
+      const n0 = this.pre.length;
       const cond = this.is(';') ? {code: 'True'} : this.expr();
+      if (this.pre.length > n0) { this.pre.length = n0; this.fail.add('assignment in a for condition'); }
       this.take(';');
       const upd = this.is(')') ? null : this.assign();
       this.take(')');
@@ -828,11 +861,14 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     for (const ns of allNs) {
       const pref = '_' + id + '_' + (ns === main ? '' : sanitizeId(ns.name.split('.').pop()) + '_');
       const funcNames = new Set(ns.funcs.map(f => f.name)), varNames = new Set();
+      /* functions marked //% shim= run C++ on the micro:bit; their TypeScript body is only for the simulator */
+      const shims = {};
+      for (const f of ns.funcs) if (f.anno.shim) shims[f.name] = f.anno.shim;
       const globalNames = new Set();
       const varLines = [];
       /* namespace variables */
       for (const v of ns.vars) {
-        const conv = new Conv({enums, nsName: ns.name, funcNames, varNames, params: new Set(), pinParams: new Set(), pref, globalNames});
+        const conv = new Conv({enums, nsName: ns.name, funcNames, varNames, params: new Set(), pinParams: new Set(), pref, globalNames, shims});
         const t = v.toks;
         const names = [];
         try {
@@ -852,7 +888,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       for (const f of ns.funcs) {
         const params = new Set(f.params.map(p => p.name));
         const pinParams = new Set(f.params.filter(p => /^(DigitalPin|AnalogPin|AnalogInPin|AnalogOutPin|AnalogReadWritePin|DigitalInOutPin)$/.test(p.type)).map(p => p.name));
-        const conv = new Conv({enums, nsName: ns.name, funcNames, varNames, params, pinParams, pref, globalNames});
+        const conv = new Conv({enums, nsName: ns.name, funcNames, varNames, params, pinParams, pref, globalNames, shims});
+        if (f.anno.shim) conv.fail.add('C++: ' + f.anno.shim);
         let lines;
         try {
           conv.run(f.body);
@@ -871,7 +908,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         const body = failed ? ['  pass  # TODO: ' + bad.join(', ').replace(/\n/g, ' ')] : (usedGlobals.length ? ['  global ' + usedGlobals.join(', ')] : []).concat(lines);
         conv.uses.forEach(u => uses.add(u));
         const py = 'def ' + pref + f.name + '(' + ps.join(', ') + '):\n' + body.join('\n');
-        pyFuncs.push({name: f.name, ns: ns.name, py, failed, bad, warn: [...conv.warn]});
+        pyFuncs.push({name: f.name, key: pref + f.name, sig: 'def ' + pref + f.name + '(' + ps.join(', ') + '):', ns: ns.name, py, failed, bad, warn: [...conv.warn]});
         report.helpers.push({name: ns.name + '.' + f.name, status: failed ? 'fail' : conv.warn.size ? 'check' : 'ok', notes: failed ? bad : [...conv.warn]});
 
         /* the block */
@@ -937,10 +974,30 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         if (Object.keys(jsdoc).length) block.tip = jsdoc;
         const status = why.length ? 'fail' : conv.warn.size ? 'check' : 'ok';
         blocks.push(block);
-        report.blocks.push({id: block.id, name: ns.name + '.' + f.name, status, notes: why.length ? why : [...conv.warn], block});
+        report.blocks.push({id: block.id, name: ns.name + '.' + f.name, fkey: pref + f.name, status, notes: why.length ? why : [...conv.warn], block});
       }
       if (varLines.length) pyFuncs.unshift({name: '(variables)', ns: ns.name, py: varLines.join('\n'), failed: false, warn: []});
     }
+    /* a function that calls a C++ function (or one that fails) cannot work either */
+    for (let changed = true; changed;) {
+      changed = false;
+      const failed = pyFuncs.filter(f => f.failed && f.key);
+      for (const f of pyFuncs) {
+        if (f.failed || !f.key) continue;
+        const hit = failed.find(g => new RegExp('\\b' + g.key + '\\b').test(f.py.split('\n').slice(1).join('\n')));
+        if (hit) {
+          f.failed = true;
+          f.bad = hit.bad.filter(x => /^C\+\+/.test(x)).concat(hit.bad.some(x => /^C\+\+/.test(x)) ? [] : ['uses ' + hit.name]);
+          f.py = f.sig + '\n  pass  # TODO: ' + f.bad.join(', ');
+          changed = true;
+        }
+      }
+    }
+    for (const b of report.blocks) {
+      const f = pyFuncs.find(x => x.key === b.fkey);
+      if (f && f.failed && b.status !== 'fail') { b.status = 'fail'; b.notes = f.bad.slice(); }
+    }
+    report.cpp = [...new Set(pyFuncs.filter(f => f.failed).flatMap(f => f.bad.filter(x => /^C\+\+: /.test(x)).map(x => x.slice(5))))];
     const head = [...uses].filter(u => IMPORTS[u]).map(u => IMPORTS[u]);
     const extra = [...uses].filter(u => HELPERS[u]).map(u => HELPERS[u]);
     const helper = head.concat(extra, pyFuncs.map(f => f.py)).join('\n');
@@ -1150,7 +1207,7 @@ async function readExtension(u) {
   const taken = new Set(BUILTIN.extensions.map(e => e.id));
   try { const g = await readGallery(); if (g) g.extensions.forEach(e => taken.add(e.id)); } catch (e) {}
   if (taken.has(r.ext.id)) r = MKCONV.convert(files, {locales, source: src, description: pxt.description, id: (r.ext.id.slice(0, 20) + '_mk')});
-  r.report.cpp = cpp;
+  r.report.cppFiles = cpp;
   r.report.langs = Object.keys(locales);
   return r;
 }
@@ -1172,9 +1229,12 @@ $('go').onclick = async () => {
       catch (err) { status[b.id] = 'fail'; notes[b.id] = [whyBad(err.message)].concat(notes[b.id] || []); const rb = r.report.blocks.find(x => x.id === b.id); if (rb) rb.status = 'fail'; }
     }
     cur = {ext: r.ext, report: r.report, status, notes, include: new Set(r.report.blocks.filter(b => b.status !== 'fail').map(b => b.id))};
+    const missing = ['he', 'ar', 'es'].filter(l => !r.report.langs.includes(l));
     let m = 'נקראו ' + r.report.blocks.length + ' לבנים' + (r.report.langs.length ? ', עם תרגום ל: ' + r.report.langs.join(', ') : ', בלי תרגומים (הטקסט באנגלית)') + '.';
-    if (r.report.cpp.length) m += '<br>⚠️ יש בהרחבה קוד C++ (' + H(r.report.cpp.join(', ')) + '). לבנים שתלויות בו לא יעבדו.';
+    if (missing.length) m += ' <a href="#tips">← הצעה לתרגום</a>';
+    if (r.report.cppFiles.length) m += '<br>⚠️ יש בהרחבה קוד C++ (' + H(r.report.cppFiles.join(', ')) + '). לבנים שתלויות בו לא יעבדו. <a href="#tips">← מה אפשר לעשות</a>';
     msg('convMsg', m, 'ok');
+    cur.url = u.trim();
     fill();
   } catch (e) { msg('convMsg', 'לא הצלחתי לקרוא את ההרחבה. ' + H(e.message === 'no blocks' ? 'לא נמצאו בה לבנים.' : e.message), 'err'); }
   $('go').disabled = false;
@@ -1252,6 +1312,149 @@ function fill() {
   $('helperNotes').innerHTML = hn.length ? hn.map(h => (h.status === 'fail' ? '❌ ' : '⚠️ ') + H(h.name) + ': ' + H(h.notes.join(', '))).join('<br>') : 'אין.';
   $('editor').classList.remove('hide');
   msg('saveMsg', '');
+  tips();
+}
+
+/* ---------- suggestions: translating, and what to do with C++ ---------- */
+const LANGS = {he: 'עברית', ar: 'ערבית', es: 'ספרדית'};
+const CPP_TIPS = [
+  [/ds18b20|dstemp|onewire|one_wire/i, 'חיישן טמפרטורה DS18B20 (חיבור 1-Wire)', 'ל-MicroPython של micro:bit אין 1-Wire, ולכן אי אפשר לקרוא את החיישן הזה. אפשר להחליף בחיישן שמתחבר ב-I2C, כמו DHT20 או AHT20 (קל לכתוב לו הרחבה), או להשתמש בטמפרטורה המובנית של ה-micro:bit.'],
+  [/dht/i, 'חיישן טמפרטורה ולחות DHT11/DHT22', 'החיישן הזה צריך מדידת זמנים של מיליונית שנייה, ו-MicroPython איטי מדי בשבילו. אפשר להחליף בחיישן I2C כמו DHT20 או AHT20.'],
+  [/\bir|irv2|infrared|remote/i, 'מקלט לשלט IR', 'קליטה של שלט IR צריכה מדידת זמנים מהירה, ואין לה ספרייה ב-MicroPython של micro:bit. במקום שלט IR אפשר להשתמש ב-micro:bit שני כשלט, עם לבני הרדיו.'],
+  [/ws2812|neopixel|sendws2812|light::/i, 'נורות צבעוניות (NeoPixel / WS2812)', 'בגלריה יש כבר הרחבה "נורות NeoPixel" שעובדת גם בסימולטור. משתמשים בה במקום הלבנים האלה.'],
+  [/sonar|ultrason|sr04/i, 'חיישן מרחק על-קולי', 'בגלריה יש כבר הרחבה "חיישן מרחק".'],
+  [/servo/i, 'מנוע סרוו', 'בגלריה יש כבר הרחבה "מנוע סרוו".'],
+];
+function tips() {
+  const box = $('tips');
+  const e = cur.ext, rep = cur.report;
+  let h = '';
+  /* translations */
+  const need = {};
+  for (const b of e.blocks) { const t = asObj(b.text); for (const l of Object.keys(LANGS)) if (!t[l]) need[l] = (need[l] || 0) + 1; }
+  const nl = Object.keys(need);
+  if (nl.length) {
+    const auto = 'Translator' in self;
+    h += '<div class="tip"><h3>🌐 חסרים תרגומים</h3><p>' + nl.map(l => H(LANGS[l]) + ': ' + need[l] + ' לבנים').join(' · ') + '.</p>' +
+      '<div class="row">' + (auto ? '<button class="primary" id="trAuto">🌐 תרגום אוטומטי (בדפדפן)</button>' : '') +
+      '<button id="trCopy">📋 העתקת הטקסטים לתרגום</button></div>' +
+      '<p class="muted">' + (auto ? 'התרגום האוטומטי רץ בתוך Chrome, בלי אינטרנט ובלי חשבון. התרגום לא מושלם: כדאי לעבור עליו. ' : 'בדפדפן הזה אין תרגום מובנה (יש ב-Chrome החדש במחשב). ') +
+      'אפשר גם להעתיק את הטקסטים, להדביק אותם ב-Claude או ב-Google Translate, ולהדביק את התשובה כאן:</p>' +
+      '<textarea id="trPaste" rows="4" placeholder="1 | עברית | عربي | Español"></textarea><div class="row"><button id="trApply">📥 הכנסת התרגום</button></div><div id="trMsg"></div></div>';
+  }
+  /* C++ */
+  const cppFns = rep ? rep.cpp || [] : [];
+  const cppFiles = rep ? rep.cppFiles || [] : [];
+  if (cppFns.length || cppFiles.length) {
+    const hit = rep.blocks.filter(b => b.notes.some(n => /^C\+\+/.test(n)));
+    const key = cppFns.concat(cppFiles).join(' ');
+    const found = CPP_TIPS.filter(t => t[0].test(key));
+    h += '<div class="tip"><h3>⚙️ קוד C++</h3><p>קוד C++ רץ בתוך הקושחה של MakeCode, והממיר יודע לתרגם רק TypeScript. ' +
+      (hit.length ? hit.length + ' לבנים תלויות בו וסומנו ❌: ' + hit.map(b => '<span class="ltr">' + H(b.name.split('.').pop()) + '</span>').join(', ') + '.' : 'אף לבנה שנבחרה לא תלויה בו, אז אפשר להמשיך.') + '</p>' +
+      (found.length ? '<ul>' + found.map(t => '<li><b>' + H(t[1]) + ':</b> ' + H(t[2]) + '</li>').join('') + '</ul>' : '') +
+      (hit.length ? '<p>אפשר לבקש שהלבנים האלה ייכתבו ידנית ב-MicroPython:</p><div class="row"><button id="cppAsk">📋 העתקת בקשה לכתיבה ידנית</button></div><div id="cppMsg"></div>' : '') + '</div>';
+  }
+  box.innerHTML = h;
+  box.classList.toggle('hide', !h);
+  msg('tipsMsg', '');
+  if ($('trAuto')) $('trAuto').onclick = autoTranslate;
+  if ($('trCopy')) $('trCopy').onclick = copyForTranslation;
+  if ($('trApply')) $('trApply').onclick = applyPasted;
+  if ($('cppAsk')) $('cppAsk').onclick = () => {
+    const hit = rep.blocks.filter(b => b.notes.some(n => /^C\+\+/.test(n)));
+    const t = 'אפשר לכתוב ידנית ב-MicroPython, בפורמט microbitext, את הלבנים האלה מההרחבה ' + (cur.url || '') + ' ?\n' +
+      hit.map(b => '- ' + b.name + ': "' + asObj(b.block.text).en + '" (' + b.notes.join(', ') + ')').join('\n') + '\nקבצי C++: ' + cppFiles.join(', ');
+    copyText(t, 'cppMsg', 'הבקשה הועתקה. הדביקו אותה בשיחה עם Claude.');
+  };
+}
+function copyText(t, where, ok) {
+  const done = () => msg(where, ok, 'ok');
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => fallback());
+  else fallback();
+  function fallback() { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) { msg(where, 'לא הצלחתי להעתיק', 'err'); } a.remove(); }
+}
+/* what is typed in the fields goes back into the extension, so a new fill() keeps it */
+function syncFields() {
+  const e = cur.ext;
+  e.name = asObj(e.name); e.description = asObj(e.description);
+  for (const [id, l] of [['nHe', 'he'], ['nEn', 'en'], ['nAr', 'ar'], ['nEs', 'es']]) { const v = $(id).value.trim(); if (v) e.name[l] = v; else delete e.name[l]; }
+  for (const [id, l] of [['dHe', 'he'], ['dEn', 'en']]) { const v = $(id).value.trim(); if (v) e.description[l] = v; else delete e.description[l]; }
+  e.id = $('eId').value.trim().toLowerCase() || e.id; e.icon = $('eIcon').value.trim() || e.icon; e.colour = $('eColour').value; e.tags = $('eTag').value ? [$('eTag').value] : [];
+  e.helper = $('helper').value;
+}
+/* everything that has an English text: name, description, each block, each dropdown option */
+function textItems() {
+  const items = [];
+  const e = cur.ext;
+  syncFields();
+  items.push({get: () => e.name.en, set: (l, v) => { if (!e.name[l]) e.name[l] = v; }, has: l => !!e.name[l]});
+  if (e.description.en) items.push({get: () => e.description.en, set: (l, v) => { if (l === 'he' && !e.description.he) e.description.he = v; }, has: l => l !== 'he' || !!e.description.he});
+  for (const b of e.blocks) {
+    items.push({get: () => asObj(b.text).en, set: (l, v) => { const t = asObj(b.text); if (!t[l]) { t[l] = v; b.text = t; } }, has: l => !!asObj(b.text)[l], placeholders: true});
+    for (const a of b.args) if (a.type === 'dropdown') for (const o of a.options) {
+      if (typeof o[0] === 'string' && !/[a-z]{2,}/i.test(o[0])) continue;
+      items.push({get: () => asObj(o[0]).en, set: (l, v) => { const t = asObj(o[0]); if (!t[l]) { t[l] = v; o[0] = t; } }, has: l => !!asObj(o[0])[l]});
+    }
+  }
+  return items.filter(x => x.get());
+}
+/* %1 %2 must come back exactly */
+const ph = s => (String(s).match(/%\d+/g) || []).sort().join(',');
+async function autoTranslate() {
+  const btn = $('trAuto'); btn.disabled = true;
+  const items = textItems();
+  let done = 0, bad = 0;
+  try {
+    for (const l of Object.keys(LANGS)) {
+      const todo = items.filter(x => !x.has(l));
+      if (!todo.length) continue;
+      msg('trMsg', '<span class="spin"></span> מכין תרגום ל' + LANGS[l] + '… (בפעם הראשונה Chrome מוריד את התרגום, זה יכול לקחת דקה)');
+      const av = await Translator.availability({sourceLanguage: 'en', targetLanguage: l});
+      if (av === 'unavailable') { msg('trMsg', 'אין ב-Chrome תרגום ל' + LANGS[l] + '.', 'err'); continue; }
+      const tr = await Translator.create({sourceLanguage: 'en', targetLanguage: l});
+      for (const x of todo) {
+        const src = x.get();
+        /* the inputs become [1] [2] so the translator keeps them */
+        let out = await tr.translate(src.replace(/%(\d+)/g, '[$1]'));
+        out = out.replace(/\[\s*(\d+)\s*\]/g, '%$1');
+        if (ph(out) !== ph(src)) {
+          /* the translator moved an input: translate the pieces between the inputs one by one */
+          const parts = src.split(/(%\d+)/);
+          const outParts = [];
+          for (const p of parts) outParts.push(/^%\d+$/.test(p) || !p.trim() ? p : (await tr.translate(p.trim())));
+          out = outParts.join(' ').replace(/\s+/g, ' ').trim();
+        }
+        if (ph(out) === ph(src)) { x.set(l, out); done++; } else bad++;
+      }
+    }
+    fill();
+    msg('tipsMsg', 'תורגמו ' + done + ' טקסטים' + (bad ? ', ' + bad + ' לא הצליחו' : '') + '. כדאי לעבור על התרגום לפני השמירה.', 'ok');
+  } catch (e) { msg('tipsMsg', 'התרגום האוטומטי לא הצליח: ' + H(e.message) + '. אפשר להשתמש בהעתקה.', 'err'); btn.disabled = false; }
+}
+function copyForTranslation() {
+  const items = textItems();
+  const t = 'Translate each line from English to Hebrew, Arabic and Spanish. These are texts of programming blocks for children. ' +
+    'Keep %1, %2… exactly as they are. Answer with one line per item, in this form: number | Hebrew | Arabic | Spanish\n\n' +
+    items.map((x, i) => (i + 1) + ' | ' + x.get()).join('\n');
+  cur.trItems = items;
+  copyText(t, 'trMsg', 'הועתקו ' + items.length + ' טקסטים. הדביקו אותם ב-Claude או ב-Google Translate, ואת התשובה הדביקו בתיבה ולחצו "הכנסת התרגום".');
+}
+function applyPasted() {
+  const items = cur.trItems || textItems();
+  let n = 0, bad = 0;
+  for (const ln of $('trPaste').value.split('\n')) {
+    const p = ln.split('|').map(x => x.trim());
+    const k = parseInt(p[0], 10);
+    if (!k || !items[k - 1] || p.length < 2) continue;
+    const src = items[k - 1].get();
+    ['he', 'ar', 'es'].forEach((l, j) => {
+      const v = (p[j + 1] || '').replace(/٪/g, '%');
+      if (!v) return;
+      if (ph(v) === ph(src)) { items[k - 1].set(l, v); n++; } else bad++;
+    });
+  }
+  fill();
+  msg('tipsMsg', n ? 'הוכנסו ' + n + ' תרגומים' + (bad ? ', ' + bad + ' לא נכנסו כי חסר בהם %1 או %2' : '') + '.' : 'לא מצאתי שורות בצורה "1 | עברית | عربي | Español".', n ? 'ok' : 'err');
 }
 $('blocks').addEventListener('change', ev => {
   const tr = ev.target.closest('tr'); if (!tr) return;
