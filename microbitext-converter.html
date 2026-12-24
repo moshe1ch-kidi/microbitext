@@ -369,7 +369,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     is(v, o) { const z = this.peek(o); return z && (z.k === 'op' || z.k === 'id') && z.v === v; }
     take(v) { const z = this.t[this.i]; if (v !== undefined && (!z || z.v !== v)) throw new Error('expected ' + v + (z ? ' at ' + z.v : '')); this.i++; return z; }
     /* expressions */
-    expr() { return this.assign(); }
+    /* an assignment (x = 1, i++) is fine as a statement, not inside another expression */
+    expr() { const e = this.assign(); if (e.assign) this.fail.add('assignment inside an expression'); return e; }
     assign() {
       const left = this.ternary();
       const z = this.peek();
@@ -382,11 +383,12 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     }
     ternary() {
       const c = this.binary(0);
-      if (this.is('?')) { this.i++; const a = this.assign(); this.take(':'); const b = this.assign(); return {code: '(' + a.code + ' if ' + c.code + ' else ' + b.code + ')', p: 0}; }
+      if (this.is('?')) { this.i++; const a = this.expr(); this.take(':'); const b = this.expr(); return {code: '(' + a.code + ' if ' + c.code + ' else ' + b.code + ')', p: 0}; }
       return c;
     }
     binary(minP) {
       let left = this.unary();
+      const chk = e => { if (e.assign) this.fail.add('assignment inside an expression'); return e; };
       for (;;) {
         const z = this.peek();
         if (!z) break;
@@ -394,7 +396,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         const p = PREC[z.v];
         if (!p || p <= minP || (z.k === 'id' && z.v !== 'instanceof' && z.v !== 'in')) break;
         this.i++;
-        const right = this.binary(p);
+        chk(left);
+        const right = chk(this.binary(p));
         let op = PYOP[z.v] || z.v;
         if (z.v === '>>>') this.warn.add('>>>');
         if (z.v === '/' ) this.warn.add('division');
@@ -432,7 +435,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     args() {
       this.take('(');
       const a = [];
-      while (!this.is(')')) { a.push(this.assign()); if (this.is(',')) this.i++; }
+      while (!this.is(')')) { a.push(this.expr()); if (this.is(',')) this.i++; }
       this.take(')');
       return a;
     }
@@ -450,7 +453,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       }
       if (z.v === '[') {
         const items = [];
-        while (!this.is(']')) { items.push(this.assign().code); if (this.is(',')) this.i++; }
+        while (!this.is(']')) { items.push(this.expr().code); if (this.is(',')) this.i++; }
         this.take(']');
         return {code: '[' + items.join(', ') + ']', arr: true};
       }
@@ -645,7 +648,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
             if (n === '[' || n === '{') { this.fail.add('destructuring'); while (this.peek() && !this.is(';')) this.i++; break; }
             this.locals.add(n);
             if (this.is(':')) { this.i++; this.typeTokens(); }
-            if (this.is('=')) { this.i++; const e = this.assign(); out.push(ind + n + ' = ' + e.code); }
+            if (this.is('=')) { this.i++; const e = this.expr(); out.push(ind + n + ' = ' + e.code); }
             else out.push(ind + n + ' = None');
             if (this.is(',')) { this.i++; continue; }
             break;
@@ -674,7 +677,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         if (z.v === 'try') { this.fail.add('try'); this.i++; const b = this.block(ind + '  '); const out = [ind + 'try:', ...b]; if (this.is('catch')) { this.i++; if (this.is('(')) this.i = skipBalanced(this.t, this.i, '(', ')') + 1; out.push(ind + 'except Exception:', ...this.block(ind + '  ')); } if (this.is('finally')) { this.i++; out.push(ind + 'finally:', ...this.block(ind + '  ')); } return out; }
         if (z.v === 'function') { this.fail.add('function inside'); this.i++; while (this.peek() && !this.is('{')) this.i++; this.i = skipBalanced(this.t, this.i, '{', '}') + 1; return []; }
       }
-      const e = this.expr();
+      const e = this.assign();
       this.endStmt();
       if (e.assign) this.noteAssign(e.target);
       return [ind + e.code];
@@ -718,7 +721,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       if (this.is(';')) this.i++;
       const cond = this.is(';') ? {code: 'True'} : this.expr();
       this.take(';');
-      const upd = this.is(')') ? null : this.expr();
+      const upd = this.is(')') ? null : this.assign();
       this.take(')');
       this.warn.add('for loop');
       const body = this.block(ind + '  ');
@@ -956,7 +959,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
   if (typeof module !== 'undefined') module.exports = root.MKCONV;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
-<script>/* the same checks the M-micro:bit app makes when it adds an extension (copied from Course v6) */
+<script>/* the same checks the M-micro:bit app makes when it adds an extension (copied from Course v8) */
 (function(root){
   const LANG = 'he';
   const tx = o => typeof o === 'string' ? o : (o && typeof o === 'object' ? String(o[LANG] || o.en || Object.values(o).find(x => typeof x === 'string') || '') : '');
@@ -977,7 +980,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       tags: Array.isArray(e.tags) ? e.tags.filter(t => typeof t === 'string').slice(0, 4) : [],
       helper: '', blocks: [], parts: {}};
     for (const k of ['helper', 'sim']) if (e[k] !== undefined) {
-      if (typeof e[k] !== 'string' || e[k].length > 30000) fail(k);
+      if (typeof e[k] !== 'string' || e[k].length > 300000) fail(k);
       x[k] = e[k].replace(/\r/g, '').replace(/\s+$/, '');
     }
     /* a dropdown option can bring its own helper (one robot of many): only the chosen one goes to the micro:bit */
@@ -1164,7 +1167,8 @@ $('go').onclick = async () => {
     for (const b of r.report.blocks) { status[b.id] = b.status; notes[b.id] = b.notes; }
     /* a block the app would refuse is marked ❌ and left out */
     for (const b of r.ext.blocks) {
-      try { EXTCHECK.clean(Object.assign({}, r.ext, {blocks: [b]})); }
+      /* each block is checked with only the Python it needs, like when it is saved */
+      try { EXTCHECK.clean(Object.assign({}, r.ext, {blocks: [b], helper: prune(r.ext.helper, [b]).py})); }
       catch (err) { status[b.id] = 'fail'; notes[b.id] = [whyBad(err.message)].concat(notes[b.id] || []); const rb = r.report.blocks.find(x => x.id === b.id); if (rb) rb.status = 'fail'; }
     }
     cur = {ext: r.ext, report: r.report, status, notes, include: new Set(r.report.blocks.filter(b => b.status !== 'fail').map(b => b.id))};
@@ -1190,7 +1194,7 @@ function whyBad(m) {
   const k = String(m).replace(/^[\w]+: /, '');
   const w = [[/ args$/, 'יש יותר מ-8 קלטים (התוכנה מקבלת עד 8)'], [/ options$/, 'יש ברשימה יותר מ-30 אפשרויות'], [/ option$/, 'אפשרות ברשימה לא תקינה'],
     [/ text %\d+$/, 'בטקסט חסר אחד הקלטים (%1, %2…)'], [/ text$/, 'חסר טקסט'], [/ code$/, 'הקוד של הלבנה ארוך מדי או חסר'], [/ kind$/, 'סוג לבנה לא מוכר'],
-    [/^block id$/, 'מזהה לבנה כפול או לא תקין'], [/ arg$/, 'קלט לא תקין'], [/^helper$/, 'קוד ה-Python ארוך מדי (עד 30,000 תווים)'], [/^id$/, 'המזהה צריך להיות באנגלית קטנה, בלי רווחים'], [/^name$/, 'חסר שם']];
+    [/^block id$/, 'מזהה לבנה כפול או לא תקין'], [/ arg$/, 'קלט לא תקין'], [/^helper$/, 'קוד ה-Python ארוך מדי (עד 300,000 תווים)'], [/^id$/, 'המזהה צריך להיות באנגלית קטנה, בלי רווחים'], [/^name$/, 'חסר שם']];
   for (const [re, t] of w) if (re.test(k)) { const b = /^([a-z0-9_]+) /.exec(k); return t + (b && !/^block id/.test(k) ? ' (הלבנה ' + b[1] + ')' : ''); }
   return k;
 }
