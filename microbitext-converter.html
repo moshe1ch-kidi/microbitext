@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="google" content="notranslate">
+<title>ממיר הרחבות · microbitext</title>
+<style>
+:root{--bg:#F4F1EA;--surface:#FFFFFF;--sunk:#EEEAE1;--ink:#1F2430;--muted:#5E6472;--line:#DCD6CA;--accent:#3B5BDB;--ok:#2F9E44;--warn:#E8890C;--bad:#E03131;
+  --f-ui:"Rubik","Segoe UI",system-ui,sans-serif;--f-mono:ui-monospace,"Cascadia Code",Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#15171C;--surface:#1E2128;--sunk:#262A33;--ink:#ECEDEF;--muted:#A3A8B3;--line:#343945;--accent:#7C93F5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-ui)}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:19px;margin:0}
+header h1 small{font-weight:500;color:var(--muted);font-size:13px;margin-inline-start:6px}
+.grow{flex:1}
+.who{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.role{font:700 12px var(--f-ui);padding:2px 10px;border-radius:99px;background:var(--sunk);color:var(--ink)}
+.role.admin{background:#FFE8CC;color:#7A3E00}.role.editor{background:#D3F9D8;color:#1B5E20}
+button,.btn{font:600 14px var(--f-ui);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);border-color:transparent;color:#fff}
+button.ok{background:var(--ok);border-color:transparent;color:#fff}
+button.bad{color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=email],input[type=url],textarea,select{font:15px var(--f-ui);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+textarea{font:13px/1.45 var(--f-mono);direction:ltr;text-align:left}
+main{max-width:1150px;margin:0 auto;padding:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:18px}
+.muted{color:var(--muted)}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row > input{flex:1;min-width:240px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.msg{padding:10px 14px;border-radius:10px;background:var(--sunk);margin:10px 0}
+.msg.err{background:#FFE3E3;color:#8A1C1C}.msg.ok{background:#D3F9D8;color:#1B5E20}
+@media (prefers-color-scheme:dark){.msg.err{background:#4A1F1F;color:#FFC9C9}.msg.ok{background:#1D3B24;color:#B2F2BB}}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.st{font-size:18px;width:30px}
+td.txt input{margin-bottom:4px}
+.ltr{direction:ltr;text-align:left;unicode-bidi:isolate}
+.notes{font-size:12px;color:var(--muted);direction:ltr;text-align:left}
+.sum{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 12px}
+.sum span{font-weight:700}
+details summary{cursor:pointer;color:var(--muted);font-size:13px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;flex-wrap:wrap}
+.item .ico{font-size:22px}
+.item b{font-size:15px}
+.chip{font:600 12px var(--f-ui);padding:2px 9px;border-radius:99px;background:var(--sunk);color:var(--muted)}
+.center{text-align:center;padding:40px 20px}
+.swatch{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);padding:0}
+.hide{display:none!important}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔄 ממיר הרחבות <small>MakeCode ← microbitext</small></h1>
+  <span class="grow"></span>
+  <div class="who" id="who"></div>
+</header>
+<main>
+  <div id="out" class="card center">
+    <h2>כניסה למפתח ולמורים מורשים</h2>
+    <p class="muted">הדף הזה ממיר הרחבות של MakeCode לפורמט של M-micro:bit, ומפרסם אותן בגלריה.<br>רק מי שקיבל הרשאה יכול להשתמש בו.</p>
+    <button class="primary" id="signIn">כניסה עם Google</button>
+    <div id="signMsg"></div>
+  </div>
+  <div id="noPerm" class="card center hide">
+    <h2>אין לך הרשאה</h2>
+    <p>החשבון <b class="ltr" id="npEmail"></b> לא נמצא ברשימת המורשים.<br>בקשו מהמפתח להוסיף את הכתובת הזאת.</p>
+    <button id="signOut2">יציאה</button>
+  </div>
+  <div id="app" class="hide">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-t="conv" aria-selected="true">🔄 המרה</button>
+      <button role="tab" data-t="pend" id="tabPend">⏳ ממתינות לאישור</button>
+      <button role="tab" data-t="gal" class="adm">🖼️ הגלריה</button>
+      <button role="tab" data-t="eds" class="adm">👥 מורים מורשים</button>
+    </div>
+
+    <section data-p="conv">
+      <div class="card">
+        <h2>1. כתובת ההרחבה ב-MakeCode</h2>
+        <div class="row">
+          <input type="url" id="url" class="ltr" placeholder="https://github.com/microsoft/pxt-sonar" spellcheck="false">
+          <button class="primary" id="go">המרה</button>
+          <label class="btn">⬆ פתיחת קובץ microbitext.json<input type="file" id="openFile" accept=".json" hidden></label>
+        </div>
+        <p class="muted" style="margin:8px 0 0">מדביקים את הכתובת שמדביקים גם ב-MakeCode (מאגר ב-GitHub). הממיר קורא את הלבנים, את התרגומים ואת הקוד.</p>
+        <div id="convMsg"></div>
+      </div>
+      <div id="editor" class="hide">
+        <div class="card">
+          <h2>2. פרטי ההרחבה</h2>
+          <div class="grid2">
+            <label class="f">שם בעברית<input type="text" id="nHe"></label>
+            <label class="f">שם באנגלית<input type="text" id="nEn" class="ltr"></label>
+            <label class="f">שם בערבית<input type="text" id="nAr"></label>
+            <label class="f">שם בספרדית<input type="text" id="nEs" class="ltr"></label>
+            <label class="f">מזהה (אנגלית קטנה)<input type="text" id="eId" class="ltr" maxlength="24"></label>
+            <label class="f">סמל<input type="text" id="eIcon" maxlength="4"></label>
+            <label class="f">צבע<input type="color" id="eColour" class="swatch"></label>
+            <label class="f">סוג
+              <select id="eTag"><option value="">—</option><option value="lights">אורות</option><option value="motors">מנועים</option><option value="screens">מסכים</option><option value="sensors">חיישנים</option></select></label>
+          </div>
+          <div class="grid2" style="margin-top:10px">
+            <label class="f">תיאור בעברית<input type="text" id="dHe"></label>
+            <label class="f">תיאור באנגלית<input type="text" id="dEn" class="ltr"></label>
+          </div>
+        </div>
+        <div class="card">
+          <h2>3. הלבנים</h2>
+          <div class="sum" id="sum"></div>
+          <p class="muted" style="margin-top:0">✅ תורגם · ⚠️ תורגם, כדאי לבדוק · ❌ לא תורגם (לא ייכנס, אלא אם תתקנו את הקוד ותסמנו). הטקסט %1, %2 הוא המקום של כל קלט.</p>
+          <table>
+            <thead><tr><th></th><th>✓</th><th>טקסט הלבנה</th><th>הערות</th></tr></thead>
+            <tbody id="blocks"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>4. קוד MicroPython</h2>
+          <p class="muted" style="margin-top:0">זה הקוד שנכנס ל-micro:bit כשמשתמשים בהרחבה. אפשר לתקן אותו כאן.</p>
+          <textarea id="helper" rows="18" spellcheck="false"></textarea>
+          <details style="margin-top:8px"><summary>פונקציות שלא תורגמו או שכדאי לבדוק</summary><div id="helperNotes" class="notes"></div></details>
+        </div>
+        <div class="card">
+          <h2>5. שמירה</h2>
+          <div class="row">
+            <button id="dl">⬇ שמירה כקובץ</button>
+            <button class="primary" id="submit">📨 שליחה לאישור</button>
+            <button class="ok adm" id="publish">✓ פרסום בגלריה</button>
+          </div>
+          <div id="saveMsg"></div>
+        </div>
+      </div>
+    </section>
+
+    <section data-p="pend" class="hide">
+      <div class="card">
+        <h2 id="pendTitle">ממתינות לאישור</h2>
+        <div class="list" id="pendList"></div>
+      </div>
+    </section>
+
+    <section data-p="gal" class="hide">
+      <div class="card">
+        <h2>הגלריה שהילדים רואים</h2>
+        <p class="muted" style="margin-top:0" id="galInfo"></p>
+        <div class="list" id="galList"></div>
+        <div class="row" style="margin-top:12px">
+          <button id="galSeed">↺ התחלה מהגלריה שבתוך התוכנה</button>
+        </div>
+        <div id="galMsg"></div>
+      </div>
+    </section>
+
+    <section data-p="eds" class="hide">
+      <div class="card">
+        <h2>מורים מורשים</h2>
+        <p class="muted" style="margin-top:0">מורה מורשה יכול להמיר ולשלוח הרחבות לאישור. ההרחבה נכנסת לגלריה רק אחרי שאתה מאשר.</p>
+        <div class="row"><input type="email" id="edEmail" class="ltr" placeholder="teacher@gmail.com"><button class="primary" id="edAdd">הוספה</button></div>
+        <div id="edMsg"></div>
+        <div class="list" id="edList" style="margin-top:12px"></div>
+      </div>
+    </section>
+  </div>
+</main>
+<script>/* mkconv: turns a MakeCode extension (TypeScript) into a microbitext extension (MicroPython).
+   The blocks and their texts are read from the //% comments. The code inside each function is
+   translated by a small parser that knows the common micro:bit commands (pins, I2C, pause, Math…).
+   Each block gets a status: 'ok' (translated), 'check' (translated, worth a look), 'fail' (not translated). */
+(function (root) {
+  'use strict';
+
+  /* ---------- tokens ---------- */
+  function tokenize(src) {
+    const t = [];
+    let i = 0, nl = false;
+    const push = o => { o.nl = nl; nl = false; t.push(o); };
+    const n = src.length;
+    const OPS = ['>>>=', '===', '!==', '>>>', '<<=', '>>=', '**=', '...', '=>', '==', '!=', '<=', '>=', '&&', '||', '??', '++', '--', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<', '>>', '**', '?.'];
+    while (i < n) {
+      const c = src[i];
+      if (c === '\n') { nl = true; i++; continue; }
+      if (c === ' ' || c === '\t' || c === '\r') { i++; continue; }
+      if (c === '/' && src[i + 1] === '/') { const e = src.indexOf('\n', i); push({k: 'cm', v: src.slice(i, e < 0 ? n : e)}); i = e < 0 ? n : e; continue; }
+      if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); push({k: 'bc', v: src.slice(i, e < 0 ? n : e + 2)}); i = e < 0 ? n : e + 2; continue; }
+      if (/[A-Za-z_$]/.test(c)) { let j = i + 1; while (j < n && /[\w$]/.test(src[j])) j++; push({k: 'id', v: src.slice(i, j)}); i = j; continue; }
+      if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1]))) {
+        let j = i;
+        if (c === '0' && /[xXbBoO]/.test(src[i + 1])) { j = i + 2; while (j < n && /[0-9a-fA-F_]/.test(src[j])) j++; }
+        else { while (j < n && /[0-9._eE]/.test(src[j])) { if (/[eE]/.test(src[j]) && /[+-]/.test(src[j + 1])) j++; j++; } }
+        push({k: 'num', v: src.slice(i, j).replace(/_/g, '')}); i = j; continue;
+      }
+      if (c === '"' || c === "'" || c === '`') {
+        let j = i + 1, s = '';
+        while (j < n && src[j] !== c) { if (src[j] === '\\') { s += src[j] + src[j + 1]; j += 2; } else s += src[j++]; }
+        push({k: 'str', v: s, q: c}); i = j + 1; continue;
+      }
+      const op = OPS.find(o => src.startsWith(o, i));
+      if (op) { push({k: 'op', v: op}); i += op.length; continue; }
+      push({k: 'op', v: c}); i++;
+    }
+    return t;
+  }
+
+  /* ---------- the outline of a file: enums, namespaces, functions with their //% lines ---------- */
+  function readAnno(lines) {
+    /* //% a=1 b="x y" c.defl=2 → {a:'1', b:'x y', 'c.defl':'2'} */
+    const a = {};
+    for (const ln of lines) {
+      const s = ln.replace(/^\/\/%\s*/, '');
+      const re = /([\w.]+)\s*=\s*("([^"\\]|\\.)*"|'([^'\\]|\\.)*'|\S+)|([\w.]+)/g;
+      let m;
+      while ((m = re.exec(s))) {
+        if (m[1]) { let v = m[2]; if (/^["']/.test(v)) v = v.slice(1, -1).replace(/\\(.)/g, '$1'); a[m[1]] = v; }
+        else if (m[5]) a[m[5]] = 'true';
+      }
+    }
+    return a;
+  }
+  function skipBalanced(t, i, open, close) {
+    let d = 0;
+    for (; i < t.length; i++) {
+      if (t[i].k === 'op' && t[i].v === open) d++;
+      else if (t[i].k === 'op' && t[i].v === close) { d--; if (d === 0) return i; }
+    }
+    return t.length - 1;
+  }
+  function outline(src) {
+    const t = tokenize(src);
+    const out = {enums: {}, namespaces: []};
+    const stack = [];
+    let anno = [];
+    const cur = () => stack.length ? stack[stack.length - 1] : null;
+    for (let i = 0; i < t.length; i++) {
+      const x = t[i];
+      if (x.k === 'cm') { if (/^\/\/%/.test(x.v)) anno.push(x.v); continue; }
+      if (x.k === 'bc') continue;
+      if (x.k === 'id' && (x.v === 'export' || x.v === 'declare' || x.v === 'const' && t[i + 1] && t[i + 1].v === 'enum')) continue;
+      if (x.k === 'id' && x.v === 'enum' && t[i + 1] && t[i + 1].k === 'id') {
+        const name = t[i + 1].v, start = i + 2, end = skipBalanced(t, start, '{', '}');
+        const members = [];
+        let val = 0, a = [];
+        for (let j = start + 1; j < end; j++) {
+          if (t[j].k === 'cm') { if (/^\/\/%/.test(t[j].v)) a.push(t[j].v); continue; }
+          if (t[j].k === 'id') {
+            const mname = t[j].v;
+            if (t[j + 1] && t[j + 1].v === '=') {
+              let k = j + 2, expr = '';
+              while (k < end && t[k].v !== ',') { expr += t[k].v; k++; }
+              const v = /^-?(0x[0-9a-f]+|\d+)$/i.test(expr) ? Number(expr) : NaN;
+              if (!isNaN(v)) val = v;
+              j = k - 1;
+            }
+            members.push({name: mname, value: val, anno: readAnno(a)});
+            val++; a = [];
+          }
+        }
+        out.enums[name] = {name, anno: readAnno(anno), members};
+        anno = []; i = end; continue;
+      }
+      if (x.k === 'id' && x.v === 'namespace') {
+        let j = i + 1, name = '';
+        while (t[j] && (t[j].k === 'id' || t[j].v === '.')) name += t[j++].v;
+        const ns = {name, anno: readAnno(anno), funcs: [], vars: [], depth: 0};
+        const full = cur() ? cur().name + '.' + name : name;
+        ns.name = full;
+        let e = out.namespaces.find(z => z.name === full);
+        if (!e) { out.namespaces.push(ns); e = ns; } else Object.assign(e.anno, ns.anno);
+        anno = [];
+        if (t[j] && t[j].v === '{') { stack.push({name: full, ns: e, end: skipBalanced(t, j, '{', '}')}); i = j; }
+        continue;
+      }
+      while (cur() && i >= cur().end) stack.pop();
+      const ns = cur() && cur().ns;
+      if (x.k === 'id' && x.v === 'function' && t[i + 1] && t[i + 1].k === 'id') {
+        const fname = t[i + 1].v;
+        let j = i + 2;
+        if (t[j] && t[j].v === '<') j = skipBalanced(t, j, '<', '>') + 1;
+        const pEnd = skipBalanced(t, j, '(', ')');
+        const params = parseParams(t.slice(j + 1, pEnd));
+        let k = pEnd + 1, ret = 'void';
+        if (t[k] && t[k].v === ':') {
+          ret = ''; k++;
+          while (t[k] && t[k].v !== '{' && t[k].v !== ';') { ret += t[k].v; k++; }
+        }
+        if (t[k] && t[k].v === '{') {
+          const bEnd = skipBalanced(t, k, '{', '}');
+          const f = {name: fname, params, ret: ret.trim() || 'void', anno: readAnno(anno), body: t.slice(k + 1, bEnd).filter(z => z.k !== 'cm' && z.k !== 'bc'),
+            exported: t[i - 1] && t[i - 1].v === 'export'};
+          if (ns) ns.funcs.push(f);
+          i = bEnd;
+        } else i = k;
+        anno = []; continue;
+      }
+      if (ns && x.k === 'id' && (x.v === 'let' || x.v === 'var' || (x.v === 'const' && !(t[i + 1] && t[i + 1].v === 'enum'))) && stack.length && t[i + 1] && t[i + 1].k === 'id') {
+        /* a variable of the namespace */
+        let k = i + 1, depth = 0;
+        const toks = [];
+        const ENDS = /^[\w$)\]}'"`]/;
+        while (k < t.length) {
+          const z = t[k];
+          if (z.k === 'cm' || z.k === 'bc') { k++; continue; }
+          /* no semicolon: a new line ends the statement when the line before is complete */
+          if (depth <= 0 && z.nl && toks.length > 1 && !/^[.?:+\-*\/%&|^=<>,]/.test(z.v) && (toks[toks.length - 1].k !== 'op' || ENDS.test(toks[toks.length - 1].v))) break;
+          if (z.v === '(' || z.v === '[' || z.v === '{') depth++;
+          if (z.v === ')' || z.v === ']' || z.v === '}') depth--;
+          if (depth <= 0 && z.v === ';') break;
+          if (depth < 0) break;
+          toks.push(z); k++;
+        }
+        k--; if (t[k + 1] && t[k + 1].v === ';') k++;
+        ns.vars.push({toks});
+        i = k; anno = []; continue;
+      }
+      if (x.k === 'id' && (x.v === 'class' || x.v === 'interface')) {
+        let k = i; while (t[k] && t[k].v !== '{') k++;
+        const end = skipBalanced(t, k, '{', '}');
+        if (ns) ns.classes = (ns.classes || []).concat([t[i + 1] && t[i + 1].v]);
+        out.classes = (out.classes || []).concat([t[i + 1] && t[i + 1].v]);
+        i = end; anno = []; continue;
+      }
+      if (x.k !== 'cm') anno = [];
+    }
+    return out;
+  }
+  function parseParams(toks) {
+    const ps = [];
+    let cur = [], d = 0;
+    for (const z of toks) {
+      if (z.v === '(' || z.v === '[' || z.v === '{' || z.v === '<') d++;
+      if (z.v === ')' || z.v === ']' || z.v === '}' || z.v === '>') d--;
+      if (d === 0 && z.v === ',') { ps.push(cur); cur = []; } else cur.push(z);
+    }
+    if (cur.length) ps.push(cur);
+    return ps.map(p => {
+      const name = p[0] && p[0].v;
+      let i = 1, opt = false, type = '', def = null;
+      if (p[i] && p[i].v === '?') { opt = true; i++; }
+      if (p[i] && p[i].v === ':') { i++; let d2 = 0; while (p[i] && !(d2 === 0 && p[i].v === '=')) { if (p[i].v === '(' ) d2++; if (p[i].v === ')') d2--; type += p[i].v; i++; } }
+      if (p[i] && p[i].v === '=') def = p.slice(i + 1);
+      return {name, type: type.trim(), opt, def};
+    });
+  }
+
+  /* ---------- expressions and statements → Python ---------- */
+  const PREC = {'??': 1, '||': 2, '&&': 3, '|': 4, '^': 5, '&': 6, '==': 7, '!=': 7, '===': 7, '!==': 7, '<': 8, '>': 8, '<=': 8, '>=': 8, 'instanceof': 8, 'in': 8, '<<': 9, '>>': 9, '>>>': 9, '+': 10, '-': 10, '*': 11, '/': 11, '%': 11, '**': 12};
+  const PYOP = {'||': 'or', '&&': 'and', '===': '==', '!==': '!=', '??': 'or', '>>>': '>>'};
+  const BUILTIN_ENUMS = {
+    DigitalPin: n => 'pin' + n.replace(/^P/, ''), AnalogPin: n => 'pin' + n.replace(/^P/, ''), AnalogInPin: n => 'pin' + n.replace(/^P/, ''), AnalogOutPin: n => 'pin' + n.replace(/^P/, ''),
+    PulseValue: n => n === 'High' ? '1' : '0', PinPullMode: n => ({PullUp: 'PULL_UP', PullDown: 'PULL_DOWN', PullNone: 'NO_PULL'})[n] || 'NO_PULL',
+    Button: n => ({A: 'button_a', B: 'button_b', AB: 'button_a'})[n],
+  };
+  class Conv {
+    constructor(ctx) { this.ctx = ctx; this.warn = new Set(); this.fail = new Set(); this.globals = new Set(); this.uses = new Set(); this.locals = new Set(); }
+    run(t) { this.t = t; this.i = 0; }
+    peek(o) { return this.t[this.i + (o || 0)]; }
+    is(v, o) { const z = this.peek(o); return z && (z.k === 'op' || z.k === 'id') && z.v === v; }
+    take(v) { const z = this.t[this.i]; if (v !== undefined && (!z || z.v !== v)) throw new Error('expected ' + v + (z ? ' at ' + z.v : '')); this.i++; return z; }
+    /* expressions */
+    expr() { return this.assign(); }
+    assign() {
+      const left = this.ternary();
+      const z = this.peek();
+      if (z && z.k === 'op' && ['=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>=', '>>>='].includes(z.v)) {
+        this.i++;
+        const right = this.assign();
+        return {assign: true, code: left.code + ' ' + (z.v === '>>>=' ? '>>=' : z.v) + ' ' + right.code, target: left.code};
+      }
+      return left;
+    }
+    ternary() {
+      const c = this.binary(0);
+      if (this.is('?')) { this.i++; const a = this.assign(); this.take(':'); const b = this.assign(); return {code: '(' + a.code + ' if ' + c.code + ' else ' + b.code + ')', p: 0}; }
+      return c;
+    }
+    binary(minP) {
+      let left = this.unary();
+      for (;;) {
+        const z = this.peek();
+        if (!z) break;
+        if (z.k === 'id' && z.v === 'as') { this.i++; this.typeTokens(); continue; }
+        const p = PREC[z.v];
+        if (!p || p <= minP || (z.k === 'id' && z.v !== 'instanceof' && z.v !== 'in')) break;
+        this.i++;
+        const right = this.binary(p);
+        let op = PYOP[z.v] || z.v;
+        if (z.v === '>>>') this.warn.add('>>>');
+        if (z.v === '/' ) this.warn.add('division');
+        if (z.v === '+' && (left.str || right.str) && !(left.str && right.str)) {
+          /* "text" + number: Python needs str() */
+          left = {code: (left.str ? left.code : 'str(' + left.code + ')') + ' + ' + (right.str ? right.code : 'str(' + right.code + ')'), p, str: true}; continue;
+        }
+        const wrap = (e, lim) => e.p !== undefined && e.p < lim ? '(' + e.code + ')' : e.code;
+        left = {code: wrap(left, p) + ' ' + op + ' ' + wrap(right, p + (op === '**' ? 0 : 1)), p, str: left.str && right.str};
+      }
+      return left;
+    }
+    unary() {
+      const z = this.peek();
+      if (z && z.k === 'op' && (z.v === '!' || z.v === '-' || z.v === '+' || z.v === '~')) {
+        this.i++; const e = this.unary();
+        const inner = e.p !== undefined && e.p < 13 ? '(' + e.code + ')' : e.code;
+        return {code: (z.v === '!' ? 'not ' : z.v) + inner, p: z.v === '!' ? 2.5 : 13};
+      }
+      if (z && z.k === 'op' && (z.v === '++' || z.v === '--')) { this.i++; const e = this.unary(); return {assign: true, code: e.code + (z.v === '++' ? ' += 1' : ' -= 1'), target: e.code}; }
+      if (z && z.k === 'id' && z.v === 'typeof') { this.i++; this.unary(); this.fail.add('typeof'); return {code: "''"}; }
+      if (z && z.k === 'op' && z.v === '<') { this.typeTokens(); return this.unary(); }
+      return this.postfix(this.primary());
+    }
+    typeTokens() {
+      let d = 0;
+      while (this.peek()) {
+        const z = this.peek();
+        if (z.v === '<' || z.v === '(' || z.v === '[') d++;
+        else if (z.v === '>' || z.v === ')' || z.v === ']') { if (d === 0) break; d--; if (d === 0 && z.v === '>') { this.i++; break; } }
+        else if (d === 0 && !(z.k === 'id' || z.v === '.' || z.v === '|')) break;
+        this.i++;
+      }
+    }
+    args() {
+      this.take('(');
+      const a = [];
+      while (!this.is(')')) { a.push(this.assign()); if (this.is(',')) this.i++; }
+      this.take(')');
+      return a;
+    }
+    primary() {
+      const z = this.take();
+      if (!z) throw new Error('end');
+      if (z.k === 'num') { const v = z.v; return {code: /^0[bB]/.test(v) ? v : /^0[oO]/.test(v) ? v : v, num: true}; }
+      if (z.k === 'str') { if (z.q === '`') { this.warn.add('template'); return {code: this.template(z.v), str: true}; } return {code: JSON.stringify(z.v.replace(/\\(.)/g, (m, c) => ({n: '\n', t: '\t'})[c] || c)), str: true}; }
+      if (z.v === '(') {
+        /* arrow function? */
+        let j = this.i, d = 1;
+        while (this.t[j] && d) { if (this.t[j].v === '(') d++; if (this.t[j].v === ')') d--; j++; }
+        if (this.t[j] && this.t[j].v === '=>') { this.fail.add('arrow function'); this.i = j + 1; if (this.is('{')) { this.i = skipBalanced(this.t, this.i, '{', '}') + 1; } else this.assign(); return {code: 'None'}; }
+        const e = this.expr(); this.take(')'); return {code: e.code, p: e.p, str: e.str};
+      }
+      if (z.v === '[') {
+        const items = [];
+        while (!this.is(']')) { items.push(this.assign().code); if (this.is(',')) this.i++; }
+        this.take(']');
+        return {code: '[' + items.join(', ') + ']', arr: true};
+      }
+      if (z.v === '{') { this.fail.add('object literal'); this.i = skipBalanced(this.t, this.i - 1, '{', '}') + 1; return {code: 'None'}; }
+      if (z.k === 'id') {
+        if (z.v === 'true') return {code: 'True'};
+        if (z.v === 'false') return {code: 'False'};
+        if (z.v === 'null' || z.v === 'undefined') return {code: 'None'};
+        if (z.v === 'new') { this.fail.add('new'); this.primary(); if (this.is('(')) this.args(); return {code: 'None'}; }
+        if (z.v === 'function') { this.fail.add('function inside'); return {code: 'None'}; }
+        if (z.v === 'this') { this.fail.add('class (this)'); return {code: 'self'}; }
+        return this.name(z.v);
+      }
+      throw new Error('unexpected ' + z.v);
+    }
+    template(s) {
+      const parts = [];
+      let last = 0;
+      s.replace(/\$\{([^}]*)\}/g, (m, e, at) => { if (at > last) parts.push(JSON.stringify(s.slice(last, at))); parts.push('str(' + e + ')'); last = at + m.length; return m; });
+      if (last < s.length) parts.push(JSON.stringify(s.slice(last)));
+      return parts.join(' + ') || "''";
+    }
+    /* a dotted name, then calls and members are handled in postfix */
+    name(n) {
+      const c = this.ctx;
+      /* Enum.Member */
+      if (this.is('.') && this.peek(1) && this.peek(1).k === 'id') {
+        const m = this.peek(1).v;
+        if (c.enums[n]) { const mm = c.enums[n].members.find(x => x.name === m); if (mm) { this.i += 2; return {code: String(mm.value), num: true}; } }
+        if (BUILTIN_ENUMS[n] && !(this.peek(2) && this.peek(2).v === '(')) { const v = BUILTIN_ENUMS[n](m); if (v) { this.i += 2; return {code: v, pin: /^pin/.test(v), pull: n === 'PinPullMode'}; } }
+        if (n === 'NumberFormat') { this.i += 2; return {code: "'" + m + "'", fmt: m}; }
+        if (n === 'Math' && ['PI', 'E'].includes(m)) { this.i += 2; this.uses.add('math'); return {code: 'math.' + m}; }
+      }
+      /* collect a.b.c for calls into micro:bit APIs */
+      let full = n;
+      let j = this.i;
+      while (this.t[j] && this.t[j].v === '.' && this.t[j + 1] && this.t[j + 1].k === 'id') { full += '.' + this.t[j + 1].v; j += 2; }
+      if (this.t[j] && this.t[j].v === '(') {
+        const api = this.api(full, j);
+        if (api) return api;
+      }
+      if (c.nsName && (full.startsWith(c.nsName + '.'))) { const rest = full.slice(c.nsName.length + 1); if (c.funcNames.has(rest) || c.varNames.has(rest)) { this.i = j; return this.local(rest); } }
+      return this.local(n);
+    }
+    local(n) {
+      const c = this.ctx;
+      if (c.funcNames.has(n) && !this.locals.has(n)) return {code: c.pref + n, fn: true};
+      if (c.varNames.has(n) && !this.locals.has(n)) return {code: c.pref + n, gv: n};
+      if (c.params.has(n)) return {code: n, pin: c.pinParams.has(n)};
+      if (this.locals.has(n)) return {code: n};
+      if (['Math', 'pins', 'basic', 'control', 'input', 'led', 'music', 'serial', 'radio', 'game', 'images', 'console', 'Buffer'].includes(n)) return {code: n, mod: n};
+      this.warn.add('name ' + n);
+      return {code: n};
+    }
+    api(full, j) {
+      const c = this.ctx;
+      const save = this.i;
+      this.i = j;
+      const a = this.args();
+      const A = k => a[k] ? a[k].code : 'None';
+      const pinOf = k => a[k] ? (a[k].pin || c.pinParams.has(a[k].code) ? a[k].code : (this.warn.add('pin from a value'), a[k].code)) : 'pin0';
+      const fmt = k => a[k] && a[k].fmt;
+      const M = {
+        'pins.digitalWritePin': () => pinOf(0) + '.write_digital(' + A(1) + ')',
+        'pins.digitalReadPin': () => pinOf(0) + '.read_digital()',
+        'pins.analogWritePin': () => pinOf(0) + '.write_analog(' + A(1) + ')',
+        'pins.analogReadPin': () => pinOf(0) + '.read_analog()',
+        'pins.analogSetPeriod': () => pinOf(0) + '.set_analog_period_microseconds(' + A(1) + ')',
+        'pins.setPull': () => pinOf(0) + '.set_pull(' + pinOf(0) + '.' + (a[1] && a[1].pull ? a[1].code : 'NO_PULL') + ')',
+        'pins.servoWritePin': () => { this.uses.add('servo'); return '_mk_servo(' + pinOf(0) + ', ' + A(1) + ')'; },
+        'pins.servoSetPulse': () => { this.uses.add('servo'); return '_mk_pulse(' + pinOf(0) + ', ' + A(1) + ')'; },
+        'pins.pulseIn': () => { this.uses.add('machine'); return 'machine.time_pulse_us(' + pinOf(0) + ', ' + A(1) + (a[2] ? ', ' + A(2) : '') + ')'; },
+        'pins.i2cWriteNumber': () => { const f = fmt(2) || 'UInt8LE'; this.uses.add('i2cnum'); return "_mk_i2cw(" + A(0) + ', ' + A(1) + ", '" + f + "'" + (a[3] ? ', ' + A(3) : '') + ')'; },
+        'pins.i2cReadNumber': () => { const f = fmt(1) || 'UInt8LE'; this.uses.add('i2cnum'); return "_mk_i2cr(" + A(0) + ", '" + f + "'" + (a[2] ? ', ' + A(2) : '') + ')'; },
+        'pins.i2cWriteBuffer': () => 'i2c.write(' + A(0) + ', ' + A(1) + (a[2] ? ', repeat=' + A(2) : '') + ')',
+        'pins.i2cReadBuffer': () => 'i2c.read(' + A(0) + ', ' + A(1) + (a[2] ? ', repeat=' + A(2) : '') + ')',
+        'pins.createBuffer': () => 'bytearray(' + A(0) + ')',
+        'pins.createBufferFromArray': () => 'bytearray(' + A(0) + ')',
+        'Buffer.fromArray': () => 'bytearray(' + A(0) + ')',
+        'pins.map': () => '(' + A(3) + ' + (' + A(0) + ' - ' + A(1) + ') * (' + A(4) + ' - ' + A(3) + ') / (' + A(2) + ' - ' + A(1) + '))',
+        'basic.pause': () => 'sleep(' + A(0) + ')',
+        'control.waitMicros': () => { this.uses.add('utime'); return 'utime.sleep_us(' + A(0) + ')'; },
+        'control.millis': () => 'running_time()',
+        'input.runningTime': () => 'running_time()',
+        'input.runningTimeMicros': () => { this.uses.add('utime'); return 'utime.ticks_us()'; },
+        'input.temperature': () => 'temperature()',
+        'input.lightLevel': () => 'display.read_light_level()',
+        'input.buttonIsPressed': () => (a[0] ? a[0].code : 'button_a') + '.is_pressed()',
+        'basic.showNumber': () => 'display.scroll(str(' + A(0) + '))',
+        'basic.showString': () => 'display.scroll(' + A(0) + ')',
+        'basic.clearScreen': () => 'display.clear()',
+        'led.plot': () => 'display.set_pixel(' + A(0) + ', ' + A(1) + ', 9)',
+        'led.unplot': () => 'display.set_pixel(' + A(0) + ', ' + A(1) + ', 0)',
+        'led.enable': () => 'display.on() if ' + A(0) + ' else display.off()',
+        'serial.writeLine': () => 'print(' + A(0) + ')',
+        'serial.writeString': () => "print(" + A(0) + ", end='')",
+        'serial.writeNumber': () => "print(" + A(0) + ", end='')",
+        'Math.abs': () => 'abs(' + A(0) + ')',
+        'Math.min': () => 'min(' + a.map(x => x.code).join(', ') + ')',
+        'Math.max': () => 'max(' + a.map(x => x.code).join(', ') + ')',
+        'Math.round': () => 'round(' + A(0) + ')',
+        'Math.floor': () => { this.uses.add('math'); return 'math.floor(' + A(0) + ')'; },
+        'Math.ceil': () => { this.uses.add('math'); return 'math.ceil(' + A(0) + ')'; },
+        'Math.trunc': () => 'int(' + A(0) + ')',
+        'Math.idiv': () => 'int(' + A(0) + ' / ' + A(1) + ')',
+        'Math.imul': () => '(' + A(0) + ' * ' + A(1) + ')',
+        'Math.sqrt': () => { this.uses.add('math'); return 'math.sqrt(' + A(0) + ')'; },
+        'Math.pow': () => '(' + A(0) + ' ** ' + A(1) + ')',
+        'Math.sin': () => { this.uses.add('math'); return 'math.sin(' + A(0) + ')'; },
+        'Math.cos': () => { this.uses.add('math'); return 'math.cos(' + A(0) + ')'; },
+        'Math.atan2': () => { this.uses.add('math'); return 'math.atan2(' + A(0) + ', ' + A(1) + ')'; },
+        'Math.constrain': () => 'max(' + A(1) + ', min(' + A(2) + ', ' + A(0) + '))',
+        'Math.map': () => '(' + A(3) + ' + (' + A(0) + ' - ' + A(1) + ') * (' + A(4) + ' - ' + A(3) + ') / (' + A(2) + ' - ' + A(1) + '))',
+        'Math.randomRange': () => { this.uses.add('random'); return 'random.randint(' + A(0) + ', ' + A(1) + ')'; },
+        'Math.random': () => { this.uses.add('random'); return 'random.random()'; },
+        'Math.sign': () => '((' + A(0) + ' > 0) - (' + A(0) + ' < 0))',
+        'control.assert': () => 'pass',
+        'control.panic': () => "raise RuntimeError('panic ' + str(" + A(0) + '))',
+        'control.inBackground': () => { this.fail.add('control.inBackground'); return 'None'; },
+        'parseInt': () => 'int(' + A(0) + ')',
+        'parseFloat': () => 'float(' + A(0) + ')',
+        'String.fromCharCode': () => 'chr(' + A(0) + ')',
+        'convertToText': () => 'str(' + A(0) + ')',
+      };
+      if (M[full]) return {code: M[full](), call: full, str: ['convertToText', 'String.fromCharCode'].includes(full)};
+      const root = full.split('.')[0];
+      if (['pins', 'basic', 'control', 'input', 'led', 'music', 'serial', 'radio', 'game', 'images', 'bluetooth', 'Math', 'console'].includes(root)) {
+        this.fail.add(full);
+        return {code: 'None  # ' + full};
+      }
+      this.i = save;
+      return null;
+    }
+    postfix(e) {
+      for (;;) {
+        const z = this.peek();
+        if (!z) return e;
+        if (z.v === '!' && z.k === 'op' && !(this.peek(1) && this.peek(1).v === '=')) { this.i++; continue; } /* non-null x! */
+        if (z.v === '.' || z.v === '?.') {
+          this.i++;
+          const m = this.take().v;
+          if (m === 'length' && !this.is('(')) { e = {code: 'len(' + e.code + ')'}; continue; }
+          if (this.is('(')) {
+            const a = this.args().map(x => x.code);
+            const MM = {
+              push: () => e.code + '.append(' + a[0] + ')', pop: () => e.code + '.pop()', shift: () => e.code + '.pop(0)', unshift: () => e.code + '.insert(0, ' + a[0] + ')',
+              indexOf: () => '_mk_index(' + e.code + ', ' + a[0] + ')', join: () => (a[0] || "','") + '.join([str(x) for x in ' + e.code + '])', slice: () => e.code + '[' + (a[0] || '') + ':' + (a[1] || '') + ']',
+              substr: () => e.code + '[' + a[0] + ':' + a[0] + ' + ' + (a[1] || 'len(' + e.code + ')') + ']', toString: () => 'str(' + e.code + ')', charAt: () => e.code + '[' + a[0] + ']', charCodeAt: () => 'ord(' + e.code + '[' + (a[0] || 0) + '])',
+              setNumber: () => { this.uses.add('i2cnum'); return '_mk_bset(' + e.code + ', ' + a[0] + ', ' + a[1] + ', ' + a[2] + ')'; },
+              getNumber: () => { this.uses.add('i2cnum'); return '_mk_bget(' + e.code + ', ' + a[0] + ', ' + a[1] + ')'; },
+              fill: () => e.code + '[:] = bytearray([' + a[0] + '] * len(' + e.code + '))', removeAt: () => e.code + '.pop(' + a[0] + ')', insertAt: () => e.code + '.insert(' + a[0] + ', ' + a[1] + ')',
+              includes: () => '(' + a[0] + ' in ' + e.code + ')', split: () => e.code + '.split(' + (a[0] || '') + ')', trim: () => e.code + '.strip()', toUpperCase: () => e.code + '.upper()', toLowerCase: () => e.code + '.lower()',
+            };
+            if (MM[m]) { if (m === 'indexOf') this.uses.add('index'); if (['fill'].includes(m)) this.warn.add('fill'); e = {code: MM[m](), str: ['toString', 'charAt', 'substr', 'slice', 'trim', 'toUpperCase', 'toLowerCase'].includes(m)}; continue; }
+            this.fail.add('.' + m + '()');
+            e = {code: e.code + '.' + m + '(' + a.join(', ') + ')'}; continue;
+          }
+          e = {code: e.code + '.' + m}; continue;
+        }
+        if (z.v === '[') { this.i++; const ix = this.expr(); this.take(']'); e = {code: e.code + '[' + ix.code + ']'}; continue; }
+        if (z.v === '(') { const a = this.args().map(x => x.code); e = {code: e.code + '(' + a.join(', ') + ')'}; continue; }
+        if (z.v === '++' || z.v === '--') { this.i++; return {assign: true, code: e.code + (z.v === '++' ? ' += 1' : ' -= 1'), target: e.code}; }
+        return e;
+      }
+    }
+    /* statements */
+    block(ind) {
+      const out = [];
+      if (this.is('{')) {
+        this.i++;
+        while (!this.is('}')) { if (!this.peek()) break; out.push(...this.stmt(ind)); }
+        this.take('}');
+      } else out.push(...this.stmt(ind));
+      return out.length ? out : [ind + 'pass'];
+    }
+    endStmt() { if (this.is(';')) this.i++; }
+    noteAssign(target) {
+      const m = /^(\w+)/.exec(target || '');
+      if (m && this.ctx.globalNames.has(m[1]) && target === m[1]) this.globals.add(m[1]);
+    }
+    stmt(ind) {
+      const z = this.peek();
+      if (!z) return [];
+      if (z.v === ';') { this.i++; return []; }
+      if (z.v === '{') return this.block(ind);
+      if (z.k === 'id') {
+        if (z.v === 'let' || z.v === 'const' || z.v === 'var') {
+          this.i++;
+          const out = [];
+          for (;;) {
+            const n = this.take().v;
+            if (n === '[' || n === '{') { this.fail.add('destructuring'); while (this.peek() && !this.is(';')) this.i++; break; }
+            this.locals.add(n);
+            if (this.is(':')) { this.i++; this.typeTokens(); }
+            if (this.is('=')) { this.i++; const e = this.assign(); out.push(ind + n + ' = ' + e.code); }
+            else out.push(ind + n + ' = None');
+            if (this.is(',')) { this.i++; continue; }
+            break;
+          }
+          this.endStmt();
+          return out;
+        }
+        if (z.v === 'if') {
+          this.i++; this.take('('); const c = this.expr(); this.take(')');
+          const out = [ind + 'if ' + c.code + ':', ...this.block(ind + '  ')];
+          while (this.is('else')) {
+            this.i++;
+            if (this.is('if')) { this.i++; this.take('('); const c2 = this.expr(); this.take(')'); out.push(ind + 'elif ' + c2.code + ':', ...this.block(ind + '  ')); }
+            else { out.push(ind + 'else:', ...this.block(ind + '  ')); break; }
+          }
+          return out;
+        }
+        if (z.v === 'while') { this.i++; this.take('('); const c = this.expr(); this.take(')'); return [ind + 'while ' + c.code + ':', ...this.block(ind + '  ')]; }
+        if (z.v === 'do') { this.i++; const body = this.block(ind + '  '); this.take('while'); this.take('('); const c = this.expr(); this.take(')'); this.endStmt(); return [ind + 'while True:', ...body, ind + '  if not (' + c.code + '):', ind + '    break']; }
+        if (z.v === 'for') return this.forStmt(ind);
+        if (z.v === 'switch') return this.switchStmt(ind);
+        if (z.v === 'return') { this.i++; if (this.is(';') || this.is('}')) { this.endStmt(); return [ind + 'return']; } const e = this.expr(); this.endStmt(); return [ind + 'return ' + e.code]; }
+        if (z.v === 'break') { this.i++; this.endStmt(); return [ind + 'break']; }
+        if (z.v === 'continue') { this.i++; this.endStmt(); return [ind + 'continue']; }
+        if (z.v === 'throw') { this.i++; const e = this.expr(); this.endStmt(); return [ind + 'raise RuntimeError(str(' + e.code + '))']; }
+        if (z.v === 'try') { this.fail.add('try'); this.i++; const b = this.block(ind + '  '); const out = [ind + 'try:', ...b]; if (this.is('catch')) { this.i++; if (this.is('(')) this.i = skipBalanced(this.t, this.i, '(', ')') + 1; out.push(ind + 'except Exception:', ...this.block(ind + '  ')); } if (this.is('finally')) { this.i++; out.push(ind + 'finally:', ...this.block(ind + '  ')); } return out; }
+        if (z.v === 'function') { this.fail.add('function inside'); this.i++; while (this.peek() && !this.is('{')) this.i++; this.i = skipBalanced(this.t, this.i, '{', '}') + 1; return []; }
+      }
+      const e = this.expr();
+      this.endStmt();
+      if (e.assign) this.noteAssign(e.target);
+      return [ind + e.code];
+    }
+    forStmt(ind) {
+      this.i++; this.take('(');
+      /* for (let x of list) */
+      if ((this.is('let') || this.is('const')) && this.peek(2) && this.peek(2).v === 'of') {
+        this.i++; const n = this.take().v; this.locals.add(n); this.take('of'); const e = this.expr(); this.take(')');
+        return [ind + 'for ' + n + ' in ' + e.code + ':', ...this.block(ind + '  ')];
+      }
+      const start = this.i;
+      /* for (let i = a; i < b; i++) → range */
+      if (this.is('let') && this.peek(1).k === 'id') {
+        const n = this.peek(1).v;
+        let j = this.i + 2;
+        if (this.t[j] && this.t[j].v === ':') j += 2;
+        if (this.t[j] && this.t[j].v === '=') {
+          this.i = j + 1; const a = this.assign(); this.locals.add(n);
+          if (this.is(';') && this.peek(1) && this.peek(1).v === n && ['<', '<=', '>', '>='].includes(this.peek(2) && this.peek(2).v)) {
+            this.i++; this.i++; const op = this.take().v; const b = this.binary(0);
+            if (this.is(';') && this.peek(1) && this.peek(1).v === n) {
+              this.i += 2;
+              const u = this.take().v;
+              let step = null;
+              if (u === '++') step = '1'; else if (u === '--') step = '-1';
+              else if (u === '+=' || u === '-=') { const s = this.binary(0); step = (u === '-=' ? '-' : '') + s.code; }
+              if (step && this.is(')')) {
+                this.i++;
+                const end = op === '<=' ? b.code + ' + 1' : op === '>=' ? b.code + ' - 1' : b.code;
+                const r = step === '1' ? 'range(' + a.code + ', ' + end + ')' : 'range(' + a.code + ', ' + end + ', ' + step + ')';
+                return [ind + 'for ' + n + ' in ' + r + ':', ...this.block(ind + '  ')];
+              }
+            }
+          }
+        }
+      }
+      /* any other for → while */
+      this.i = start;
+      const init = this.is(';') ? [] : this.stmt(ind);
+      if (this.is(';')) this.i++;
+      const cond = this.is(';') ? {code: 'True'} : this.expr();
+      this.take(';');
+      const upd = this.is(')') ? null : this.expr();
+      this.take(')');
+      this.warn.add('for loop');
+      const body = this.block(ind + '  ');
+      return [...init, ind + 'while ' + cond.code + ':', ...body, ...(upd ? [ind + '  ' + upd.code] : [])];
+    }
+    switchStmt(ind) {
+      this.i++; this.take('('); const v = this.expr(); this.take(')'); this.take('{');
+      const cases = [];
+      let cur = null;
+      while (!this.is('}')) {
+        if (this.is('case')) { this.i++; const c = this.ternary(); this.take(':'); if (cur && !cur.body.length) cur.vals.push(c.code); else { cur = {vals: [c.code], body: []}; cases.push(cur); } continue; }
+        if (this.is('default')) { this.i++; this.take(':'); cur = {def: true, vals: [], body: []}; cases.push(cur); continue; }
+        if (!cur) { this.i++; continue; }
+        if (this.is('break')) { this.i++; this.endStmt(); cur.done = true; continue; }
+        cur.body.push(...this.stmt(ind + '  '));
+      }
+      this.take('}');
+      const out = [];
+      const sv = '_sw';
+      out.push(ind + sv + ' = ' + v.code);
+      let first = true;
+      for (const c of cases) {
+        if (c.def) { out.push(ind + (first ? 'if True:' : 'else:')); }
+        else { out.push(ind + (first ? 'if ' : 'elif ') + c.vals.map(x => sv + ' == ' + x).join(' or ') + ':'); }
+        out.push(...(c.body.length ? c.body : [ind + '  pass']));
+        first = false;
+      }
+      return out;
+    }
+  }
+
+  /* ---------- MakeCode block text → our text with %1 %2 ---------- */
+  function blockText(text, params) {
+    /* "set %pin|to %value" or "set $pin to $value"; "%v=shadowid". MakeCode also accepts a name with
+       other capitals, or another name: then the inputs are matched to the parameters in order. */
+    const order = [];
+    const ph = [];
+    String(text).replace(/[%$]([A-Za-z_]\w*)(=\w+)?/g, (m, n) => { ph.push(n); return m; });
+    const usable = params.filter(p => !/=>/.test(p.type));
+    const map = {};
+    const used = new Set();
+    for (const n of ph) { const p = usable.find(q => q.name === n); if (p) { map[n] = p.name; used.add(p.name); } }
+    for (const n of ph) if (!map[n]) { const p = usable.find(q => !used.has(q.name) && q.name.toLowerCase() === n.toLowerCase()); if (p) { map[n] = p.name; used.add(p.name); } }
+    for (const n of ph) if (!map[n]) { const p = usable.find(q => !used.has(q.name)); if (p) { map[n] = p.name; used.add(p.name); } }
+    const s = String(text).replace(/\\%/g, '%').replace(/\|/g, ' ').replace(/[%$]([A-Za-z_]\w*)(=\w+)?/g, (m, n) => {
+      const pn = map[n];
+      if (!pn) return m;
+      let k = order.indexOf(pn);
+      if (k < 0) { order.push(pn); k = order.length - 1; }
+      return '%' + (k + 1);
+    }).replace(/\s+/g, ' ').trim();
+    return {text: s, order};
+  }
+  function hexColour(c) {
+    if (!c) return null;
+    if (/^#[0-9a-f]{6}$/i.test(c)) return c;
+    if (/^#[0-9a-f]{3}$/i.test(c)) return '#' + c.slice(1).split('').map(x => x + x).join('');
+    if (/^0x[0-9a-f]{6}$/i.test(c)) return '#' + c.slice(2);
+    const h = Number(c);
+    if (!isNaN(h)) {
+      /* Blockly hue: saturation 45%, value 65% */
+      const s = 0.45, v = 0.65, f = (n, k = (n + h / 60) % 6) => v - v * s * Math.max(Math.min(k, 4 - k, 1), 0);
+      return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+    }
+    return null;
+  }
+
+  /* ---------- the whole extension ---------- */
+  const HELPERS = {
+    servo: "def _mk_servo(p, a):\n  p.set_analog_period(20)\n  p.write_analog(26 + max(0, min(180, int(a))) * 102 // 180)\ndef _mk_pulse(p, us):\n  p.set_analog_period(20)\n  p.write_analog(int(us) * 1023 // 20000)",
+    i2cnum: "import ustruct\n_MKF = {'Int8LE': '<b', 'UInt8LE': '<B', 'Int16LE': '<h', 'UInt16LE': '<H', 'Int32LE': '<i', 'UInt32LE': '<I', 'Int8BE': '>b', 'UInt8BE': '>B', 'Int16BE': '>h', 'UInt16BE': '>H', 'Int32BE': '>i', 'UInt32BE': '>I', 'Float32LE': '<f', 'Float32BE': '>f'}\ndef _mk_i2cw(a, v, f, rep=False):\n  i2c.write(a, ustruct.pack(_MKF[f], int(v) if 'Float' not in f else v), repeat=rep)\ndef _mk_i2cr(a, f, rep=False):\n  return ustruct.unpack(_MKF[f], i2c.read(a, ustruct.calcsize(_MKF[f]), repeat=rep))[0]\ndef _mk_bset(b, f, o, v):\n  ustruct.pack_into(_MKF[f], b, o, int(v) if 'Float' not in f else v)\ndef _mk_bget(b, f, o):\n  return ustruct.unpack_from(_MKF[f], b, o)[0]",
+    index: "def _mk_index(a, x):\n  try:\n    return a.index(x)\n  except ValueError:\n    return -1",
+  };
+  const IMPORTS = {machine: 'import machine', utime: 'import utime', math: 'import math', random: 'import random'};
+
+  function sanitizeId(s) { const x = String(s || 'ext').toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^[^a-z]+/, '').slice(0, 20); return x || 'ext'; }
+
+  function convert(files, opts) {
+    opts = opts || {};
+    const enums = {}, namespaces = [];
+    const classes = [];
+    for (const [fname, src] of Object.entries(files)) {
+      if (!/\.ts$/.test(fname) || /(^|\/)test\.ts$/.test(fname) || /\.d\.ts$/.test(fname) && !/enums/.test(fname)) continue;
+      const o = outline(src);
+      Object.assign(enums, o.enums);
+      if (o.classes) classes.push(...o.classes);
+      for (const ns of o.namespaces) {
+        const e = namespaces.find(z => z.name === ns.name);
+        if (e) { e.funcs.push(...ns.funcs); e.vars.push(...ns.vars); Object.assign(e.anno, ns.anno); e.classes = (e.classes || []).concat(ns.classes || []); } else namespaces.push(ns);
+      }
+    }
+    /* the namespace with the most blocks is the extension */
+    const withBlocks = namespaces.map(ns => ({ns, n: ns.funcs.filter(f => f.anno.block && f.exported !== false).length})).filter(x => x.n).sort((a, b) => b.n - a.n);
+    if (!withBlocks.length) throw new Error('no blocks');
+    const report = {namespaces: withBlocks.map(x => x.ns.name), classes, blocks: [], helpers: [], warnings: []};
+    const main = withBlocks[0].ns;
+    const allNs = withBlocks.map(x => x.ns);
+    const id = sanitizeId(opts.id || main.name.split('.').pop());
+    const L = opts.locales || {};
+    const tr = key => { const o = {}; for (const [lang, d] of Object.entries(L)) if (d[key]) o[lang] = d[key]; return o; };
+
+    const blocks = [], pyFuncs = [];
+    const uses = new Set();
+    for (const ns of allNs) {
+      const pref = '_' + id + '_' + (ns === main ? '' : sanitizeId(ns.name.split('.').pop()) + '_');
+      const funcNames = new Set(ns.funcs.map(f => f.name)), varNames = new Set();
+      const globalNames = new Set();
+      const varLines = [];
+      /* namespace variables */
+      for (const v of ns.vars) {
+        const conv = new Conv({enums, nsName: ns.name, funcNames, varNames, params: new Set(), pinParams: new Set(), pref, globalNames});
+        const t = v.toks;
+        const names = [];
+        try {
+          conv.run(t);
+          for (;;) {
+            const n = conv.take().v; names.push(n); varNames.add(n); globalNames.add(n);
+            if (conv.is(':')) { conv.i++; conv.typeTokens(); }
+            let val = 'None';
+            if (conv.is('=')) { conv.i++; val = conv.assign().code; }
+            varLines.push(pref + n + ' = ' + val);
+            if (conv.is(',')) { conv.i++; continue; }
+            break;
+          }
+          conv.uses.forEach(u => uses.add(u));
+        } catch (err) { names.forEach(n => varLines.push(pref + n + ' = None')); report.warnings.push('variable: ' + err.message); }
+      }
+      for (const f of ns.funcs) {
+        const params = new Set(f.params.map(p => p.name));
+        const pinParams = new Set(f.params.filter(p => /^(DigitalPin|AnalogPin|AnalogInPin|AnalogOutPin|AnalogReadWritePin|DigitalInOutPin)$/.test(p.type)).map(p => p.name));
+        const conv = new Conv({enums, nsName: ns.name, funcNames, varNames, params, pinParams, pref, globalNames});
+        let lines;
+        try {
+          conv.run(f.body);
+          lines = [];
+          while (conv.peek()) lines.push(...conv.stmt('  '));
+          if (!lines.length) lines = ['  pass'];
+        } catch (err) { conv.fail.add('could not read: ' + err.message); lines = ['  pass']; }
+        /* parameters with defaults */
+        const ps = f.params.map(p => {
+          if (p.def) { const c2 = new Conv({enums, nsName: ns.name, funcNames, varNames, params, pinParams, pref, globalNames}); try { c2.run(p.def); return p.name + '=' + c2.assign().code; } catch (e) { return p.name + '=None'; } }
+          return p.opt ? p.name + '=None' : p.name;
+        });
+        const usedGlobals = [...conv.globals].map(g => pref + g);
+        const failed = conv.fail.size > 0;
+        const bad = [...conv.fail];
+        const body = failed ? ['  pass  # TODO: ' + bad.join(', ').replace(/\n/g, ' ')] : (usedGlobals.length ? ['  global ' + usedGlobals.join(', ')] : []).concat(lines);
+        conv.uses.forEach(u => uses.add(u));
+        const py = 'def ' + pref + f.name + '(' + ps.join(', ') + '):\n' + body.join('\n');
+        pyFuncs.push({name: f.name, ns: ns.name, py, failed, bad, warn: [...conv.warn]});
+        report.helpers.push({name: ns.name + '.' + f.name, status: failed ? 'fail' : conv.warn.size ? 'check' : 'ok', notes: failed ? bad : [...conv.warn]});
+
+        /* the block */
+        const a = f.anno;
+        if (!a.block || a.blockHidden === 'true' || a.deprecated === 'true') continue;
+        const why = [];
+        if (failed) why.push(...bad);
+        const ret = f.ret.replace(/\s/g, '');
+        let kind = 'statement';
+        if (ret === 'boolean') kind = 'boolean'; else if (ret === 'number' || ret === 'string') kind = 'reporter'; else if (ret !== 'void') why.push('returns ' + ret);
+        const bt = blockText(a.block, f.params);
+        const args = [], callArgs = [];
+        for (const p of f.params) {
+          const inText = bt.order.includes(p.name);
+          const ty = p.type.replace(/\s/g, '');
+          let arg = null;
+          const defl = a[p.name + '.defl'] !== undefined ? a[p.name + '.defl'] : (p.def ? p.def.map(z => z.v).join('') : undefined);
+          if (/=>/.test(ty) || /^\(\)/.test(ty)) { why.push('event (' + p.name + ')'); continue; }
+          if (!inText) {
+            /* not on the block: use its default */
+            if (p.def || p.opt) continue;
+            why.push('hidden input ' + p.name);
+            continue;
+          }
+          if (ty === 'number') arg = {name: p.name.toUpperCase(), type: 'number', default: isNaN(Number(defl)) ? 0 : Number(defl)};
+          else if (ty === 'string') arg = {name: p.name.toUpperCase(), type: 'text', default: defl === undefined ? '' : String(defl).replace(/^["']|["']$/g, '')};
+          else if (ty === 'boolean') arg = {name: p.name.toUpperCase(), type: 'bool'};
+          else if (/^(DigitalPin|DigitalInOutPin)$/.test(ty)) arg = {name: p.name.toUpperCase(), type: 'pin', default: /P(\d+)/.test(defl || '') ? 'pin' + /P(\d+)/.exec(defl)[1] : 'pin0'};
+          else if (/^(AnalogPin|AnalogInPin|AnalogOutPin|AnalogReadWritePin)$/.test(ty)) arg = {name: p.name.toUpperCase(), type: 'apin', default: /P(\d+)/.test(defl || '') ? 'pin' + /P(\d+)/.exec(defl)[1] : 'pin0'};
+          else if (enums[ty]) {
+            const en = enums[ty];
+            const options = en.members.filter(m => m.anno.blockHidden !== 'true').map(m => {
+              const label = m.anno.block || m.name;
+              const t2 = tr(ty + '.' + m.name + '|block');
+              return [Object.keys(t2).length ? Object.assign({en: label}, t2) : label, String(m.value)];
+            });
+            const dm = defl && en.members.find(m => defl.endsWith('.' + m.name));
+            arg = {name: p.name.toUpperCase(), type: 'dropdown', options, default: dm ? String(dm.value) : undefined};
+          } else { why.push('input type ' + ty); continue; }
+          if (/^[A-Z]/.test(arg.name) === false) arg.name = 'A' + arg.name;
+          arg.name = arg.name.replace(/[^A-Z0-9_]/g, '_').slice(0, 16);
+          args.push({arg, at: bt.order.indexOf(p.name)});
+        }
+        args.sort((x, y) => x.at - y.at);
+        /* call in the order of the function's parameters */
+        for (const p of f.params) {
+          const g = args.find(x => x.arg.name === p.name.toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 16) || x.arg.name === ('A' + p.name.toUpperCase()).slice(0, 16));
+          if (g) callArgs.push('{' + g.arg.name + '}');
+          else if (p.def || p.opt) break;
+        }
+        const texts = {en: bt.text};
+        const tl = tr(ns.name + '.' + f.name + '|block');
+        for (const [lang, s] of Object.entries(tl)) {
+          const b2 = blockText(s, f.params);
+          /* the translation must use the same inputs */
+          if (b2.order.length === bt.order.length && b2.order.every(n => bt.order.includes(n))) {
+            texts[lang] = b2.text.replace(/%(\d+)/g, (m, k) => '%' + (bt.order.indexOf(b2.order[k - 1]) + 1));
+          }
+        }
+        const bid = sanitizeId(f.name).slice(0, 24) || 'b' + blocks.length;
+        const block = {id: blocks.some(b => b.id === bid) ? (bid + blocks.length).slice(0, 24) : bid, kind, text: texts, args: args.map(x => x.arg), code: pref + f.name + '(' + callArgs.join(', ') + ')'};
+        const jsdoc = tr(ns.name + '.' + f.name);
+        if (Object.keys(jsdoc).length) block.tip = jsdoc;
+        const status = why.length ? 'fail' : conv.warn.size ? 'check' : 'ok';
+        blocks.push(block);
+        report.blocks.push({id: block.id, name: ns.name + '.' + f.name, status, notes: why.length ? why : [...conv.warn], block});
+      }
+      if (varLines.length) pyFuncs.unshift({name: '(variables)', ns: ns.name, py: varLines.join('\n'), failed: false, warn: []});
+    }
+    const head = [...uses].filter(u => IMPORTS[u]).map(u => IMPORTS[u]);
+    const extra = [...uses].filter(u => HELPERS[u]).map(u => HELPERS[u]);
+    const helper = head.concat(extra, pyFuncs.map(f => f.py)).join('\n');
+    const na = main.anno;
+    const name = na.block || main.name.split('.').pop();
+    const ext = {
+      id, version: 1, icon: '🧩', colour: hexColour(na.color || na.colour) || '#6B7280', tags: [],
+      name: Object.assign({en: name}, tr(main.name + '|block')),
+      description: opts.description ? {en: opts.description} : {en: 'Converted from MakeCode' + (opts.source ? ': ' + opts.source : '')},
+      helper, blocks, source: opts.source || '',
+    };
+    return {ext, report};
+  }
+
+  root.MKCONV = {tokenize, outline, convert, blockText, hexColour};
+  if (typeof module !== 'undefined') module.exports = root.MKCONV;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* the same checks the M-micro:bit app makes when it adds an extension (copied from Course v6) */
+(function(root){
+  const LANG = 'he';
+  const tx = o => typeof o === 'string' ? o : (o && typeof o === 'object' ? String(o[LANG] || o.en || Object.values(o).find(x => typeof x === 'string') || '') : '');
+  const RESERVED_MODS = ['microbit', 'music', 'radio', 'simjs', 'sys', 'gc', 'os', 'time', 'math', 'random', 'speech', 'audio', 'power', 'log'];
+  const KINDS = ['pixels', 'servo', 'screen', 'slider', 'switch', 'lamp', 'value', 'wheels'];
+  const ARG_TYPES = ['number', 'text', 'bool', 'pin', 'apin', 'colour', 'dropdown'];
+
+  /* ---------- checking a file: anything odd is refused with a reason ---------- */
+  const isText = o => typeof o === 'string' || (o && typeof o === 'object' && !Array.isArray(o) && Object.values(o).every(x => typeof x === 'string'));
+  function clean(e){
+    const fail = m => { throw new Error((e && e.id ? e.id + ': ' : '') + m); };
+    if (!e || typeof e !== 'object') fail('not an object');
+    if (!/^[a-z][a-z0-9_]{0,23}$/.test(e.id || '')) fail('id');
+    if (!isText(e.name) || !tx(e.name).trim()) fail('name');
+    const x = {id: e.id, version: Number(e.version) || 1, name: e.name,
+      description: isText(e.description) ? e.description : '', icon: typeof e.icon === 'string' ? [...e.icon].slice(0, 3).join('') : '🧩',
+      colour: /^#[0-9a-fA-F]{6}$/.test(e.colour || '') ? e.colour : '#6B7280',
+      tags: Array.isArray(e.tags) ? e.tags.filter(t => typeof t === 'string').slice(0, 4) : [],
+      helper: '', blocks: [], parts: {}};
+    for (const k of ['helper', 'sim']) if (e[k] !== undefined) {
+      if (typeof e[k] !== 'string' || e[k].length > 30000) fail(k);
+      x[k] = e[k].replace(/\r/g, '').replace(/\s+$/, '');
+    }
+    /* a dropdown option can bring its own helper (one robot of many): only the chosen one goes to the micro:bit */
+    if (e.helpers !== undefined) {
+      if (!e.helpers || typeof e.helpers !== 'object' || Object.keys(e.helpers).length > 40) fail('helpers');
+      x.helpers = {};
+      for (const [n, src] of Object.entries(e.helpers)) {
+        if (!/^[a-z0-9_]{1,24}$/.test(n) || typeof src !== 'string' || src.length > 30000) fail('helpers ' + n);
+        x.helpers[n] = src.replace(/\r/g, '').replace(/\s+$/, '');
+      }
+    }
+    if (e.simModules !== undefined) {
+      if (typeof e.simModules !== 'object') fail('simModules');
+      x.simModules = {};
+      for (const [n, src] of Object.entries(e.simModules)) {
+        if (!/^[a-z_][a-z0-9_]{0,20}$/.test(n) || RESERVED_MODS.includes(n) || typeof src !== 'string' || src.length > 30000) fail('simModules ' + n);
+        x.simModules[n] = src.replace(/\r/g, '');
+      }
+    }
+    if (e.parts !== undefined) {
+      if (typeof e.parts !== 'object') fail('parts');
+      for (const [n, p] of Object.entries(e.parts)) {
+        if (!/^[A-Za-z][A-Za-z0-9_]{0,23}$/.test(n) || !p || !KINDS.includes(p.kind)) fail('part ' + n);
+        x.parts[n] = {kind: p.kind, label: isText(p.label) ? p.label : n, min: Number(p.min) || 0, max: p.max === undefined ? 100 : Number(p.max) || 0,
+          value: Number(p.value) || 0, unit: typeof p.unit === 'string' ? p.unit.slice(0, 8) : '',
+          colour: /^#[0-9a-fA-F]{6}$/.test(p.colour || '') ? p.colour : '#FF3B30'};
+      }
+    }
+    if (!Array.isArray(e.blocks) || !e.blocks.length || e.blocks.length > 60) fail('blocks');
+    const ids = new Set();
+    for (const b of e.blocks) {
+      if (!b || !/^[a-z][a-z0-9_]{0,23}$/.test(b.id || '') || ids.has(b.id)) fail('block id');
+      ids.add(b.id);
+      if (!['statement', 'reporter', 'boolean'].includes(b.kind)) fail(b.id + ' kind');
+      if (!isText(b.text)) fail(b.id + ' text');
+      const args = Array.isArray(b.args) ? b.args : [];
+      if (args.length > 8) fail(b.id + ' args');
+      const ca = [];
+      for (const a of args) {
+        if (!a || !/^[A-Z][A-Z0-9_]{0,15}$/.test(a.name || '') || !ARG_TYPES.includes(a.type)) fail(b.id + ' arg');
+        const c = {name: a.name, type: a.type, default: a.default};
+        if (a.type === 'dropdown') {
+          if (!Array.isArray(a.options) || !a.options.length || a.options.length > 30) fail(b.id + ' options');
+          c.options = a.options.map(o => {
+            if (!Array.isArray(o) || !isText(o[0]) || typeof o[1] !== 'string' || o[1].length > 80 || /[\n\r]/.test(o[1])) fail(b.id + ' option');
+            if (o[2] !== undefined && (typeof o[2] !== 'string' || !x.helpers || !x.helpers[o[2]])) fail(b.id + ' option helper');
+            return o[2] !== undefined ? [o[0], o[1], o[2]] : [o[0], o[1]];
+          });
+        }
+        ca.push(c);
+      }
+      /* every %1, %2… of the text in every language must have its input */
+      const texts = typeof b.text === 'string' ? [b.text] : Object.values(b.text);
+      for (const t of texts) for (let i = 1; i <= ca.length; i++) if (!t.includes('%' + i)) fail(b.id + ' text %' + i);
+      if (typeof b.code !== 'string' || !b.code.trim() || b.code.length > 3000) fail(b.id + ' code');
+      if (b.kind !== 'statement' && /\n/.test(b.code.trim())) fail(b.id + ' code');
+      const y = {id: b.id, kind: b.kind, text: b.text, args: ca, code: b.code.replace(/\r/g, '').replace(/\s+$/, ''), tip: isText(b.tip) ? b.tip : ''};
+      if (typeof b.sim === 'string') y.sim = b.sim;
+      if (b.range && Array.isArray(b.range)) y.range = [Number(b.range[0]) || 0, Number(b.range[1]) || 100];
+      x.blocks.push(y);
+    }
+    return x;
+  }
+  /* a file can hold one extension, or a pack of them under "extensions" */
+  function unpack(obj){
+    const list = Array.isArray(obj && obj.extensions) ? obj.extensions : (obj && obj.blocks ? [obj] : null);
+    if (!list) throw new Error('not a microbitext file');
+    const ok = [], bad = [];
+    for (const e of list) { try { ok.push(clean(e)); } catch (err) { bad.push(err.message); } }
+    return {ok, bad, version: obj && typeof obj.version === 'string' ? obj.version : ''};
+  }
+
+  root.EXTCHECK = {clean, unpack};
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script type="application/json" id="builtin">{"microbitext":1,"name":{"en":"EV3KIDS extensions for M-micro:bit","he":"הרחבות EV3KIDS ל-M-micro:bit","ar":"إضافات EV3KIDS لـ M-micro:bit","es":"Extensiones EV3KIDS para M-micro:bit"},"version":"2026-12-24b","extensions":[{"id":"robot","version":1,"icon":"🤖","colour":"#D0402F","tags":["motors","sensors"],"name":{"en":"Robot","he":"רובוט","ar":"روبوت","es":"Robot"},"description":{"en":"The same blocks for 14 robot cars: Cutebot, Maqueen, Tiny:bit, Robotbit and more. Choose your robot in the first block. Kittenbot MiniLFR talks to the micro:bit over pins P0 and P1, so use it with \"Save to micro:bit\".","he":"אותן לבנים ל-14 מכוניות רובוט: Cutebot, ‏Maqueen, ‏Tiny:bit, ‏Robotbit ועוד. בוחרים את הרובוט בלבנה הראשונה. ‏Kittenbot MiniLFR מדבר עם ה-micro:bit דרך היציאות P0 ו-P1, ולכן משתמשים בו עם \"שמירה במיקרוביט\".","ar":"الأوامر نفسها لـ 14 سيارة روبوت: Cutebot وMaqueen وTiny:bit وRobotbit وغيرها. اختاروا الروبوت في الأمر الأول. ‏Kittenbot MiniLFR يتحدث مع micro:bit عبر المنفذين P0 وP1، لذا استعملوه مع \"حفظ في المايكروبت\".","es":"Los mismos bloques para 14 coches robot: Cutebot, Maqueen, Tiny:bit, Robotbit y más. Elige tu robot en el primer bloque. Kittenbot MiniLFR habla con la micro:bit por los pines P0 y P1, así que úsalo con \"Guardar en la micro:bit\"."},"helper":"import machine\nimport neopixel\n_rbnp = [None, 0]\ndef _rb_sr04(t, e):\n  t.write_digital(0)\n  t.write_digital(1)\n  t.write_digital(0)\n  d = machine.time_pulse_us(e, 1, 25000)\n  return d * 10 // 582 if d > 0 else 0\ndef _rb_np_init(p, n):\n  _rbnp[0] = neopixel.NeoPixel(p, n)\n  _rbnp[1] = n\ndef _rb_np(r, g, b):\n  s = _rbnp[0]\n  if s is not None:\n    for i in range(_rbnp[1]):\n      s[i] = (r, g, b)\n    s.show()\ndef _rb_servo(p, a):\n  a = max(0, min(180, int(a)))\n  p.set_analog_period(20)\n  p.write_analog(26 + a * 102 // 180)\ndef _rb_pca(a, ch, off):\n  off = max(0, min(4095, int(off)))\n  i2c.write(a, bytes([6 + 4 * ch, 0, 0, off & 255, off >> 8]))\ndef _rb_pca_init(a):\n  i2c.write(a, bytes([0, 0]))\n  i2c.write(a, bytes([0]))\n  old = i2c.read(a, 1)[0]\n  i2c.write(a, bytes([0, (old & 0x7F) | 0x10]))\n  i2c.write(a, bytes([0xFE, 121]))\n  i2c.write(a, bytes([0, old]))\n  sleep(5)\n  i2c.write(a, bytes([0, old | 0xA1]))\n  for c in range(16):\n    _rb_pca(a, c, 0)\ndef _rb_u8(a, reg):\n  i2c.write(a, bytes([reg]))\n  return i2c.read(a, 1)[0]\ndef _rb_dpins(*ps):\n  for p in ps:\n    p.set_pull(p.NO_PULL)\n_rbd = [0]\ndef _rb_c(v, m=100):\n  return max(-m, min(m, int(v)))\ndef _rb_go(l, r):\n  if l or r:\n    d = _rbd[0] // 2\n    l = _rb_c(l - d)\n    r = _rb_c(r + d)\n  _rb_motors(l, r)\ndef _rb_drive(s):\n  s = _rb_c(s)\n  _rb_go(s, s)\ndef _rb_steer(t, s):\n  s = _rb_c(s)\n  t = _rb_c(t, 200)\n  if t < 0:\n    _rb_go(s * (100 + t) // 100, s)\n  else:\n    _rb_go(s, s * (100 - t) // 100)\ndef _rb_tank(l, r):\n  _rb_go(_rb_c(l), _rb_c(r))\ndef _rb_stop():\n  _rb_motors(0, 0)\ndef _rb_drift(d):\n  _rbd[0] = _rb_c(d, 50)\ndef _rb_seen(k):\n  return bool(_rb_line()[k])\ndef _rb_cm():\n  d = _rb_dist()\n  return d if d > 0 else 0\n","helpers":{"cutebot":"def _rb_init():\n  _rb_np_init(pin15, 2)\n  _rb_dpins(pin13, pin14)\ndef _rb_motors(l, r):\n  i2c.write(0x10, bytes([1, 2 if l > 0 else 1, min(100, abs(l)), 0]))\n  i2c.write(0x10, bytes([2, 2 if r > 0 else 1, min(100, abs(r)), 0]))\ndef _rb_color(r, g, b):\n  i2c.write(0x10, bytes([4, r, g, b]))\n  i2c.write(0x10, bytes([8, r, g, b]))\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return _rb_sr04(pin8, pin12)\ndef _rb_line():\n  return (pin13.read_digital() == 0, False, pin14.read_digital() == 0)\ndef _rb_arm(i, p):\n  _rb_servo(pin2 if i else pin1, 45 + int(p) * 90 // 100)\n","cutebotpro":"def _rb_init():\n  _rb_np_init(pin15, 8)\ndef _rb_w(w, s):\n  if s == 0:\n    d, v = 1, 200\n  elif s > 0:\n    d, v = 1, min(100, s)\n  else:\n    d, v = 0, min(100, -s)\n  i2c.write(0x10, bytes([0x99, 0x01, w, d, v, 0, 0x88]))\ndef _rb_motors(l, r):\n  _rb_w(1, l)\n  _rb_w(2, r)\ndef _rb_color(r, g, b):\n  i2c.write(0x10, bytes([0x99, 0x0F, 0x03, r, g, b, 0x88]))\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return _rb_sr04(pin8, pin12)\ndef _rb_line():\n  i2c.write(0x10, bytes([0x99, 0x12, 0, 0, 0, 0, 0x88]))\n  v = i2c.read(0x10, 1)[0]\n  return (v & 3, False, v & 12)\ndef _rb_arm(i, p):\n  pass\n","maqueen":"def _rb_init():\n  _rb_np_init(pin15, 4)\n  _rb_dpins(pin13, pin14)\ndef _rb_m(i, s):\n  i2c.write(0x10, bytes([i, 0 if s > 0 else 1, min(255, abs(s) * 255 // 100)]))\ndef _rb_motors(l, r):\n  _rb_m(0, l)\n  _rb_m(2, r)\ndef _rb_color(r, g, b):\n  on = 1 if r > 15 or g > 15 or b > 15 else 0\n  pin8.write_digital(on)\n  pin12.write_digital(on)\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return _rb_sr04(pin1, pin2)\ndef _rb_line():\n  return (pin13.read_digital() == 0, False, pin14.read_digital() == 0)\ndef _rb_arm(i, p):\n  pass\n","maqueenplus":"def _rb_init():\n  _rb_np_init(pin15, 4)\ndef _rb_m(i, s):\n  i2c.write(0x10, bytes([i, 0 if s > 0 else 1, min(255, abs(s) * 255 // 100)]))\ndef _rb_motors(l, r):\n  _rb_m(0, l)\n  _rb_m(2, r)\ndef _rb_color(r, g, b):\n  on = 1 if r > 15 or g > 15 or b > 15 else 0\n  i2c.write(0x10, bytes([0x0B, on, on]))\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return _rb_sr04(pin13, pin14)\ndef _rb_line():\n  v = _rb_u8(0x10, 0x1D)\n  return (v & 0x08, v & 0x04, v & 0x02)\ndef _rb_arm(i, p):\n  pass\n","tinybit":"_rbf = [0]\ndef _rb_init():\n  _rb_dpins(pin13, pin14)\ndef _rb_motors(l, r):\n  l = l * 255 // 100\n  r = r * 255 // 100\n  f = 0 if l >= 0 and r >= 0 else (1 if l <= 0 and r <= 0 else 2)\n  v = [max(0, l), max(0, -l), max(0, r), max(0, -r)]\n  if (l or r) and f != _rbf[0]:\n    i2c.write(0x01, bytes([2, 0, 0, 0, 0]))\n    sleep(100)\n    _rbf[0] = f\n  i2c.write(0x01, bytes([2] + [min(255, x) for x in v]))\ndef _rb_color(r, g, b):\n  i2c.write(0x01, bytes([1, r, g, b]))\ndef _rb_dist():\n  return _rb_sr04(pin16, pin15)\ndef _rb_line():\n  return (pin13.read_digital() == 1, False, pin14.read_digital() == 1)\ndef _rb_arm(i, p):\n  pass\n","keyestudio":"def _rb_init():\n  _rb_pca_init(0x43)\ndef _rb_m(sp, dr, s):\n  if s == 0:\n    _rb_pca(0x43, sp, 0)\n    _rb_pca(0x43, dr, 0)\n  else:\n    _rb_pca(0x43, sp, abs(s) * 4095 // 100)\n    _rb_pca(0x43, dr, 0 if s > 0 else 4095)\ndef _rb_motors(l, r):\n  _rb_m(1, 0, l)\n  _rb_m(3, 2, r)\ndef _rb_color(r, g, b):\n  _rb_pca(0x43, 6, 4095 - r * 4095 // 255)\n  _rb_pca(0x43, 5, 4095 - g * 4095 // 255)\n  _rb_pca(0x43, 4, 4095 - b * 4095 // 255)\ndef _rb_dist():\n  return _rb_sr04(pin14, pin15)\ndef _rb_line():\n  return (pin13.read_digital() == 1, False, pin14.read_digital() == 1)\ndef _rb_arm(i, p):\n  pass\n","kitronikrc":"def _rb_init():\n  pass\ndef _rb_hb(a, b, s):\n  v = min(1023, abs(s) * 1023 // 100)\n  if v == 0:\n    a.write_digital(0)\n    b.write_digital(0)\n  elif s > 0:\n    b.write_digital(0)\n    a.write_analog(v)\n  else:\n    a.write_digital(0)\n    b.write_analog(v)\ndef _rb_motors(l, r):\n  s = max(-100, min(100, (l + r) // 2))\n  d = 0 if s == 0 else max(-100, min(100, (l - r) * 100 // s))\n  _rb_hb(pin12, pin8, s)\n  _rb_hb(pin0, pin16, d)\ndef _rb_color(r, g, b):\n  pass\ndef _rb_dist():\n  return 0\ndef _rb_line():\n  return (False, False, False)\ndef _rb_arm(i, p):\n  pass\n","minilfr":"def _rb_cmd(s):\n  uart.write(s + '\\n')\ndef _rb_ask(c):\n  uart.read()\n  _rb_cmd(c)\n  t = running_time()\n  b = ''\n  while running_time() - t < 80:\n    x = uart.read()\n    if x:\n      b += str(x, 'utf-8')\n      for ln in b.split('\\n')[:-1]:\n        w = ln.split()\n        if w and w[0] == c:\n          return w[1:]\n  return None\ndef _rb_init():\n  uart.init(115200, tx=pin0, rx=pin1)\n  _rb_cmd('')\n  _rb_cmd('M23 14')\n  sleep(500)\n  _rb_cmd('M6 1 1')\n  sleep(500)\n  _rb_cmd('M6 0 0')\ndef _rb_t(s):\n  if s > 0:\n    return 20 + s * 235 // 100\n  if s < 0:\n    return -20 + s * 235 // 100\n  return 0\ndef _rb_motors(l, r):\n  _rb_cmd('M200 %d %d' % (_rb_t(l), _rb_t(r)))\ndef _rb_color(r, g, b):\n  _rb_cmd('M16 0 %d %d %d' % (r, g, b))\n  _rb_cmd('M13 0 %d %d %d' % (r, g, b))\ndef _rb_dist():\n  w = _rb_ask('M7')\n  try:\n    return int(w[0])\n  except Exception:\n    return 0\ndef _rb_line():\n  w = _rb_ask('M10')\n  try:\n    v = [int(x) for x in w[:5]]\n    return (v[1] >= 200, v[2] >= 200, v[3] >= 200)\n  except Exception:\n    return (False, False, False)\ndef _rb_arm(i, p):\n  pass\n","robotbit":"def _rb_init():\n  _rb_pca_init(0x40)\n  _rb_np_init(pin16, 4)\n  _rb_dpins(pin1, pin2)\ndef _rb_m(pp, s):\n  s = max(-4095, min(4095, s * 41))\n  _rb_pca(0x40, pp, s if s >= 0 else 0)\n  _rb_pca(0x40, pp + 1, -s if s < 0 else 0)\ndef _rb_motors(l, r):\n  _rb_m(0, l)\n  _rb_m(2, -r)\ndef _rb_color(r, g, b):\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return _rb_sr04(pin15, pin15)\ndef _rb_line():\n  return (pin1.read_digital() == 0, False, pin2.read_digital() == 0)\ndef _rb_arm(i, p):\n  pass\n","nanobit":"def _rb_init():\n  i2c.write(0, bytes([0, 1]))\n  sleep(200)\n  i2c.write(0, bytes([0x8C, 0xAA, 0xAA]))\n  _rb_np_init(pin16, 2)\n  _rb_m4(0, 0, 0, 0)\ndef _rb_m4(*ms):\n  o = [0x82]\n  for m in ms:\n    m = max(-255, min(255, int(m)))\n    o += [0, m] if m > 0 else [-m, 0]\n  i2c.write(0, bytes(o))\ndef _rb_motors(l, r):\n  l = l * 255 // 100\n  r = r * 255 // 100\n  if l == -r and l:\n    s = abs(l)\n    if l < 0:\n      _rb_m4(-s, -s, s, s)\n    else:\n      _rb_m4(s, s, -s, -s)\n  else:\n    _rb_m4(-l, r, r, -l)\ndef _rb_color(r, g, b):\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return 0\ndef _rb_line():\n  return (False, False, False)\ndef _rb_arm(i, p):\n  if i == 0:\n    _rb_servo(pin1, 0 if p > 50 else 90)\n","tabbybot":"def _rb_init():\n  i2c.write(0x16, bytes([1]))\n  _rb_np_init(pin16, 2)\ndef _rb_motors(l, r):\n  l = -l\n  r = -r\n  i2c.write(0x16, bytes([2, max(0, l), max(0, -l), max(0, r), max(0, -r)]))\ndef _rb_color(r, g, b):\n  _rb_np(r, g, b)\ndef _rb_dist():\n  return _rb_sr04(pin8, pin8)\ndef _rb_line():\n  return (1023 - pin2.read_analog() >= 600, False, 1023 - pin1.read_analog() >= 600)\ndef _rb_arm(i, p):\n  a = 0 if p > 5 else 90\n  us = a * 1800 // 180 + 600\n  i2c.write(0x16, bytes([3 + (1 if i else 0), us & 255, us >> 8]))\n","inksmithk8":"def _rb_init():\n  pin15.set_analog_period_microseconds(1024)\n  pin13.set_analog_period_microseconds(1024)\ndef _rb_motors(l, r):\n  pin16.write_digital(0 if l >= 0 else 1)\n  pin15.write_analog(min(1023, abs(l) * 1023 // 100))\n  pin14.write_digital(0 if r >= 0 else 1)\n  pin13.write_analog(min(1023, abs(r) * 1023 // 100))\ndef _rb_color(r, g, b):\n  pass\ndef _rb_dist():\n  return _rb_sr04(pin8, pin8)\ndef _rb_line():\n  return (pin0.read_digital() == 1, pin1.read_digital() == 1, pin2.read_digital() == 1)\ndef _rb_arm(i, p):\n  _rb_servo(pin8 if i else pin12, -85 + int(p) * 170 // 100)\n","callibot":"def _rb_init():\n  _rb_motors(0, 0)\ndef _rb_m(reg, s):\n  i2c.write(0x20, bytes([reg, 0 if s >= 0 else 1, min(100, abs(s))]))\ndef _rb_motors(l, r):\n  _rb_m(0, l)\n  _rb_m(2, r)\ndef _rb_color(r, g, b):\n  for k in range(1, 5):\n    i2c.write(0x22, bytes([3, k, r, g, b]))\ndef _rb_dist():\n  b = i2c.read(0x21, 3)\n  d = (256 * b[1] + b[2]) // 10\n  return d if 1 <= d <= 399 else 0\ndef _rb_line():\n  v = _rb_u8(0x21, 1)\n  if v == 3:\n    v = 0\n  elif v == 0:\n    v = 3\n  return (v & 1, False, v & 2)\ndef _rb_arm(i, p):\n  i2c.write(0x20, bytes([0x15 if i else 0x14, max(0, min(100, int(p)))]))\n","tslmotion2":"def _rb_init():\n  pass\ndef _rb_m(i, s):\n  i2c.write(0x10, bytes([i, 0 if s > 0 else 1, min(255, abs(s) * 255 // 100)]))\ndef _rb_motors(l, r):\n  _rb_m(0, l)\n  _rb_m(2, r)\ndef _rb_color(r, g, b):\n  i2c.write(0x10, bytes([0x18, r]))\n  i2c.write(0x10, bytes([0x19, g]))\n  i2c.write(0x10, bytes([0x1A, b]))\ndef _rb_dist():\n  i2c.write(0x10, bytes([0x28]))\n  b = i2c.read(0x10, 2)\n  d = b[0] << 8 | b[1]\n  return d if 1 <= d <= 399 else 0\ndef _rb_line():\n  v = _rb_u8(0x10, 0x1D)\n  return (v & 1, False, v & 2)\ndef _rb_arm(i, p):\n  i2c.write(0x10, bytes([0x15 if i else 0x14, max(0, min(100, int(p)))]))\n"},"sim":"import simjs as _xj\ndef _rb_init():\n  _rb_motors(0, 0)\ndef _rb_motors(l, r):\n  _xj.extset('robot.body', '', 'm|%d|%d' % (int(l), int(r)))\ndef _rb_color(r, g, b):\n  _xj.extset('robot.body', '', 'c|%d|%d|%d' % (int(r), int(g), int(b)))\ndef _rb_arm(i, p):\n  _xj.extset('robot.body', '', 'a|%d|%d' % (int(i), max(0, min(100, int(p)))))\ndef _rb_dist():\n  return int(_xj.extget('robot.dist', ''))\ndef _rb_line():\n  return (_xj.extget('robot.lineL', ''), _xj.extget('robot.lineM', ''), _xj.extget('robot.lineR', ''))\n_rbd = [0]\ndef _rb_c(v, m=100):\n  return max(-m, min(m, int(v)))\ndef _rb_go(l, r):\n  if l or r:\n    d = _rbd[0] // 2\n    l = _rb_c(l - d)\n    r = _rb_c(r + d)\n  _rb_motors(l, r)\ndef _rb_drive(s):\n  s = _rb_c(s)\n  _rb_go(s, s)\ndef _rb_steer(t, s):\n  s = _rb_c(s)\n  t = _rb_c(t, 200)\n  if t < 0:\n    _rb_go(s * (100 + t) // 100, s)\n  else:\n    _rb_go(s, s * (100 - t) // 100)\ndef _rb_tank(l, r):\n  _rb_go(_rb_c(l), _rb_c(r))\ndef _rb_stop():\n  _rb_motors(0, 0)\ndef _rb_drift(d):\n  _rbd[0] = _rb_c(d, 50)\ndef _rb_seen(k):\n  return bool(_rb_line()[k])\ndef _rb_cm():\n  d = _rb_dist()\n  return d if d > 0 else 0\n","parts":{"body":{"kind":"wheels","label":{"en":"Robot","he":"רובוט","ar":"روبوت","es":"Robot"}},"dist":{"kind":"slider","min":0,"max":200,"value":50,"unit":"cm","label":{"en":"Distance to obstacle","he":"מרחק למכשול","ar":"المسافة إلى العائق","es":"Distancia al obstáculo"}},"lineL":{"kind":"switch","label":{"en":"Line: left sensor","he":"קו: חיישן שמאלי","ar":"خط: الحساس الأيسر","es":"Línea: sensor izquierdo"}},"lineM":{"kind":"switch","label":{"en":"Line: middle sensor","he":"קו: חיישן אמצעי","ar":"خط: الحساس الأوسط","es":"Línea: sensor central"}},"lineR":{"kind":"switch","label":{"en":"Line: right sensor","he":"קו: חיישן ימני","ar":"خط: الحساس الأيمن","es":"Línea: sensor derecho"}}},"blocks":[{"id":"start","kind":"statement","text":{"en":"robot %1 start","he":"רובוט %1 התחל","ar":"الروبوت %1 ابدأ","es":"robot %1 empezar"},"args":[{"name":"M","type":"dropdown","default":"cutebot","options":[["Elecfreaks Cutebot","cutebot","cutebot"],["Elecfreaks Cutebot Pro","cutebotpro","cutebotpro"],["DFRobot Maqueen","maqueen","maqueen"],["DFRobot Maqueen Plus V2","maqueenplus","maqueenplus"],["Yahboom Tiny:bit","tinybit","tinybit"],["Keyestudio Mini Smart Robot","keyestudio","keyestudio"],["Kitronik Motor Driver RC Car","kitronikrc","kitronikrc"],["Kittenbot MiniLFR","minilfr","minilfr"],["Kittenbot Robotbit","robotbit","robotbit"],["Kittenbot Nanobit","nanobit","nanobit"],["Kittenbot TabbyBot","tabbybot","tabbybot"],["Inksmith K8","inksmithk8","inksmithk8"],["Knotech CalliBot","callibot","callibot"],["TSL Motion Kit 2","tslmotion2","tslmotion2"]]}],"code":"_rb_init()\n_rb_motors(0, 0)","tip":{"en":"Put this first, and choose your robot","he":"שמים את זה ראשון ובוחרים את הרובוט שלכם","ar":"ضعوه أولًا واختاروا الروبوت الخاص بكم","es":"Ponlo primero y elige tu robot"}},{"id":"drive","kind":"statement","text":{"en":"drive at speed %1 (-100 to 100)","he":"סע במהירות %1 (‎-100 עד 100)","ar":"تحرّك بالسرعة %1 (‎-100 إلى 100)","es":"avanzar a velocidad %1 (-100 a 100)"},"args":[{"name":"S","type":"number","default":50}],"code":"_rb_drive({S})","tip":{"en":"Minus drives backward. The robot keeps going until you stop it","he":"מינוס נוסע אחורה. הרובוט ממשיך לנסוע עד שעוצרים אותו","ar":"السالب يرجع إلى الخلف. يستمر الروبوت حتى توقفوه","es":"Negativo va hacia atrás. El robot sigue hasta que lo pares"}},{"id":"turn","kind":"statement","text":{"en":"turn %1 at speed %2","he":"פנה %1 במהירות %2","ar":"انعطف %1 بالسرعة %2","es":"girar %1 a velocidad %2"},"args":[{"name":"D","type":"dropdown","default":"-50","options":[[{"en":"left","he":"שמאלה","ar":"يسارًا","es":"a la izquierda"},"-50"],[{"en":"right","he":"ימינה","ar":"يمينًا","es":"a la derecha"},"50"],[{"en":"spin left","he":"סיבוב במקום שמאלה","ar":"دوران في المكان يسارًا","es":"girar en el sitio a la izquierda"},"-200"],[{"en":"spin right","he":"סיבוב במקום ימינה","ar":"دوران في المكان يمينًا","es":"girar en el sitio a la derecha"},"200"]]},{"name":"S","type":"number","default":50}],"code":"_rb_steer({D}, {S})"},{"id":"tank","kind":"statement","text":{"en":"left motor %1 right motor %2","he":"מנוע שמאל %1 מנוע ימין %2","ar":"المحرك الأيسر %1 المحرك الأيمن %2","es":"motor izquierdo %1 motor derecho %2"},"args":[{"name":"L","type":"number","default":50},{"name":"R","type":"number","default":50}],"code":"_rb_tank({L}, {R})","tip":{"en":"Each motor from -100 to 100","he":"כל מנוע מ-‎-100 עד 100","ar":"كل محرك من ‎-100 إلى 100","es":"Cada motor de -100 a 100"}},{"id":"stop","kind":"statement","text":{"en":"stop the robot","he":"עצור את הרובוט","ar":"أوقف الروبوت","es":"parar el robot"},"args":[],"code":"_rb_stop()"},{"id":"dist","kind":"reporter","text":{"en":"distance to obstacle (cm)","he":"מרחק למכשול (ס״מ)","ar":"المسافة إلى العائق (سم)","es":"distancia al obstáculo (cm)"},"args":[],"code":"_rb_cm()","tip":{"en":"0 means nothing was found, or the robot has no distance sensor","he":"0 אומר שלא נמצא כלום, או שאין לרובוט חיישן מרחק","ar":"0 يعني أنه لم يوجد شيء، أو أن الروبوت بلا حساس مسافة","es":"0 significa que no hay nada, o que el robot no tiene sensor de distancia"}},{"id":"line","kind":"boolean","text":{"en":"line under the %1 sensor?","he":"יש קו מתחת לחיישן %1?","ar":"هل يوجد خط تحت الحساس %1؟","es":"¿línea bajo el sensor %1?"},"args":[{"name":"K","type":"dropdown","default":"0","options":[[{"en":"left","he":"שמאלי","ar":"الأيسر","es":"izquierdo"},"0"],[{"en":"middle","he":"אמצעי","ar":"الأوسط","es":"central"},"1"],[{"en":"right","he":"ימני","ar":"الأيمن","es":"derecho"},"2"]]}],"code":"_rb_seen({K})","tip":{"en":"A black line on a white floor. Most robots have only left and right","he":"קו שחור על רצפה לבנה. לרוב הרובוטים יש רק שמאלי וימני","ar":"خط أسود على أرضية بيضاء. معظم الروبوتات لها الأيسر والأيمن فقط","es":"Una línea negra sobre suelo blanco. La mayoría tiene solo izquierdo y derecho"}},{"id":"color","kind":"statement","text":{"en":"robot lights %1","he":"נורות הרובוט בצבע %1","ar":"أضواء الروبوت باللون %1","es":"luces del robot de color %1"},"args":[{"name":"C","type":"colour","default":"blue"}],"code":"_rb_color(*{C})"},{"id":"arm","kind":"statement","text":{"en":"arm %1 open %2 (0 to 100)","he":"זרוע %1 פתח %2 (0 עד 100)","ar":"الذراع %1 افتح %2 (0 إلى 100)","es":"brazo %1 abrir %2 (0 a 100)"},"args":[{"name":"I","type":"dropdown","default":"0","options":[["1","0"],["2","1"]]},{"name":"P","type":"number","default":100}],"code":"_rb_arm({I}, {P})","tip":{"en":"For robots with an arm or a gripper","he":"לרובוטים שיש להם זרוע או צבת","ar":"للروبوتات التي لها ذراع أو ملقط","es":"Para robots con brazo o pinza"}},{"id":"drift","kind":"statement","text":{"en":"fix drift %1 (-50 to 50)","he":"תיקון סטייה %1 (‎-50 עד 50)","ar":"تصحيح الانحراف %1 (‎-50 إلى 50)","es":"corregir desvío %1 (-50 a 50)"},"args":[{"name":"D","type":"number","default":0}],"code":"_rb_drift({D})","tip":{"en":"If the robot drifts right when it drives straight, try a plus number. If it drifts left, a minus number","he":"אם הרובוט סוטה ימינה כשהוא נוסע ישר, נסו מספר חיובי. אם הוא סוטה שמאלה, מספר שלילי","ar":"إذا انحرف الروبوت يمينًا وهو يسير مستقيمًا جرّبوا رقمًا موجبًا، وإذا انحرف يسارًا رقمًا سالبًا","es":"Si el robot se desvía a la derecha al ir recto, prueba un número positivo. Si se desvía a la izquierda, uno negativo"}}]},{"id":"neopixel","version":1,"icon":"🌈","colour":"#2699BF","tags":["lights"],"name":{"en":"NeoPixel lights","he":"נורות NeoPixel","ar":"مصابيح NeoPixel","es":"Luces NeoPixel"},"description":{"en":"A strip or ring of colour lights. Connect the data wire (DIN) to a pin, and power to 3V and GND.","he":"פס או טבעת של נורות צבעוניות. מחברים את חוט הנתונים (DIN) ליציאה, ואת החשמל ל-3V ול-GND.","ar":"شريط أو حلقة من المصابيح الملوّنة. صِلوا سلك البيانات (DIN) بمنفذ، والكهرباء بـ 3V و GND.","es":"Una tira o anillo de luces de colores. Conecta el cable de datos (DIN) a un pin y la corriente a 3V y GND."},"helper":"import neopixel\n_np = None\n_npn = 0\n_npb = 30\n_npc = []\ndef _np_start(p, n):\n  global _np, _npn, _npc\n  _npn = max(1, min(64, int(n)))\n  _np = neopixel.NeoPixel(p, _npn)\n  _npc = [(0, 0, 0)] * _npn\n  _np_show()\ndef _np_need():\n  if _np is None:\n    _np_start(pin0, 8)\ndef _np_show():\n  _np_need()\n  for i in range(_npn):\n    c = _npc[i]\n    _np[i] = (c[0] * _npb // 100, c[1] * _npb // 100, c[2] * _npb // 100)\n  _np.show()\ndef _np_rgb(r, g, b):\n  return (max(0, min(255, int(r))), max(0, min(255, int(g))), max(0, min(255, int(b))))\ndef _np_set(i, c):\n  _np_need()\n  i = int(i) - 1\n  if 0 <= i < _npn:\n    _npc[i] = c\n    _np_show()\ndef _np_all(c):\n  global _npc\n  _np_need()\n  _npc = [c] * _npn\n  _np_show()\ndef _np_hue(h):\n  h = int(h) % 360\n  x = (h % 60) * 255 // 60\n  return [(255, x, 0), (255 - x, 255, 0), (0, 255, x), (0, 255 - x, 255), (x, 0, 255), (255, 0, 255 - x)][h // 60]\ndef _np_rainbow():\n  _np_need()\n  for i in range(_npn):\n    _npc[i] = _np_hue(i * 360 // _npn)\n  _np_show()\ndef _np_rotate(k):\n  global _npc\n  _np_need()\n  k = int(k) % _npn\n  if k:\n    _npc = _npc[-k:] + _npc[:-k]\n  _np_show()\ndef _np_bright(p):\n  global _npb\n  _npb = max(0, min(100, int(p)))\n  if _np is not None:\n    _np_show()\n","simModules":{"neopixel":"# the simulator's NeoPixel: it draws the lights next to the micro:bit\nimport simjs as _j\nclass NeoPixel:\n  def __init__(self, pin, n):\n    self.n = n\n    self.k = 'P' + str(pin._n)\n    self.b = [(0, 0, 0)] * n\n  def __setitem__(self, i, c):\n    self.b[i] = c\n  def __getitem__(self, i):\n    return self.b[i]\n  def __len__(self):\n    return self.n\n  def fill(self, c):\n    self.b = [c] * self.n\n  def clear(self):\n    self.fill((0, 0, 0))\n    self.show()\n  def show(self):\n    _j.extset('neopixel.strip', self.k, ';'.join(['%d,%d,%d' % (c[0], c[1], c[2]) for c in self.b]))\n"},"parts":{"strip":{"kind":"pixels","label":{"en":"NeoPixel","he":"נורות NeoPixel","ar":"مصابيح NeoPixel","es":"NeoPixel"}}},"blocks":[{"id":"start","kind":"statement","text":{"en":"NeoPixel on %1 with %2 lights","he":"נורות NeoPixel ביציאה %1, מספר נורות %2","ar":"مصابيح NeoPixel على %1، عدد المصابيح %2","es":"NeoPixel en %1 con %2 luces"},"args":[{"name":"PIN","type":"pin","default":"pin0"},{"name":"N","type":"number","default":8}],"code":"_np_start({PIN}, {N})","tip":{"en":"Put this first: the pin of the data wire and how many lights there are","he":"שמים את זה ראשון: היציאה של חוט הנתונים וכמה נורות יש","ar":"ضعوه أولًا: منفذ سلك البيانات وعدد المصابيح","es":"Ponlo primero: el pin del cable de datos y cuántas luces hay"}},{"id":"set","kind":"statement","text":{"en":"light %1 colour %2","he":"נורה %1 בצבע %2","ar":"المصباح %1 باللون %2","es":"luz %1 de color %2"},"args":[{"name":"I","type":"number","default":1},{"name":"C","type":"colour","default":"red"}],"code":"_np_set({I}, {C})","tip":{"en":"The first light is number 1","he":"הנורה הראשונה היא מספר 1","ar":"المصباح الأول رقمه 1","es":"La primera luz es la número 1"}},{"id":"setrgb","kind":"statement","text":{"en":"light %1 red %2 green %3 blue %4","he":"נורה %1 אדום %2 ירוק %3 כחול %4","ar":"المصباح %1 أحمر %2 أخضر %3 أزرق %4","es":"luz %1 rojo %2 verde %3 azul %4"},"args":[{"name":"I","type":"number","default":1},{"name":"R","type":"number","default":255},{"name":"G","type":"number","default":0},{"name":"B","type":"number","default":0}],"code":"_np_set({I}, _np_rgb({R}, {G}, {B}))","tip":{"en":"Mix a colour: each part goes from 0 to 255","he":"ערבוב צבע: כל חלק מ-0 עד 255","ar":"امزجوا لونًا: كل جزء من 0 إلى 255","es":"Mezcla un color: cada parte va de 0 a 255"}},{"id":"all","kind":"statement","text":{"en":"all lights %1","he":"כל הנורות בצבע %1","ar":"كل المصابيح باللون %1","es":"todas las luces de color %1"},"args":[{"name":"C","type":"colour","default":"green"}],"code":"_np_all({C})"},{"id":"rainbow","kind":"statement","text":{"en":"rainbow","he":"קשת בענן","ar":"قوس قزح","es":"arcoíris"},"args":[],"code":"_np_rainbow()"},{"id":"rotate","kind":"statement","text":{"en":"move the colours by %1","he":"הזז את הצבעים ב-%1","ar":"حرّك الألوان بمقدار %1","es":"mover los colores %1"},"args":[{"name":"K","type":"number","default":1}],"code":"_np_rotate({K})","tip":{"en":"Use it in a loop to make the lights run","he":"בתוך לולאה הנורות רצות","ar":"داخل حلقة تجري المصابيح","es":"En un bucle, las luces corren"}},{"id":"bright","kind":"statement","text":{"en":"lights brightness %1 (0 to 100)","he":"בהירות הנורות %1 (0 עד 100)","ar":"سطوع المصابيح %1 (0 إلى 100)","es":"brillo de las luces %1 (0 a 100)"},"args":[{"name":"P","type":"number","default":30}],"code":"_np_bright({P})"},{"id":"off","kind":"statement","text":{"en":"turn all lights off","he":"כבה את כל הנורות","ar":"أطفئ كل المصابيح","es":"apagar todas las luces"},"args":[],"code":"_np_all((0, 0, 0))"}]},{"id":"sonar","version":1,"icon":"📏","colour":"#0FA3A3","tags":["sensors"],"name":{"en":"Distance sensor","he":"חיישן מרחק","ar":"حساس المسافة","es":"Sensor de distancia"},"description":{"en":"Ultrasonic sensor (HC-SR04 at 3V, RCWL-1601). A sensor with one signal wire: choose the same pin for TRIG and ECHO.","he":"חיישן על-קולי (HC-SR04 שעובד ב-3V, ‏RCWL-1601). לחיישן עם חוט אות אחד בוחרים אותה יציאה ל-TRIG ול-ECHO.","ar":"حساس بالموجات فوق الصوتية (HC-SR04 الذي يعمل بـ 3V، RCWL-1601). لحساس بسلك إشارة واحد اختاروا المنفذ نفسه لـ TRIG و ECHO.","es":"Sensor ultrasónico (HC-SR04 de 3V, RCWL-1601). Si el sensor tiene un solo cable de señal, elige el mismo pin para TRIG y ECHO."},"helper":"import machine\ndef _sonar(t, e):\n  t.write_digital(0)\n  t.write_digital(1)\n  t.write_digital(0)\n  d = machine.time_pulse_us(e, 1, 25000)\n  if d < 0:\n    return 0\n  return d * 10 // 582\n","sim":"import simjs as _xj\ndef _sonar(t, e):\n  return int(_xj.extget('sonar.dist', 'P' + str(e._n)))\n","parts":{"dist":{"kind":"slider","min":0,"max":300,"value":30,"unit":"cm","label":{"en":"Distance","he":"מרחק","ar":"المسافة","es":"Distancia"}}},"blocks":[{"id":"cm","kind":"reporter","text":{"en":"distance (cm) TRIG %1 ECHO %2","he":"מרחק (ס״מ) TRIG %1 ECHO %2","ar":"المسافة (سم) TRIG %1 ECHO %2","es":"distancia (cm) TRIG %1 ECHO %2"},"args":[{"name":"T","type":"pin","default":"pin1"},{"name":"E","type":"pin","default":"pin2"}],"code":"_sonar({T}, {E})","tip":{"en":"0 means nothing was found in front of the sensor","he":"0 אומר שלא נמצא כלום מול החיישן","ar":"0 يعني أنه لم يوجد شيء أمام الحساس","es":"0 significa que no hay nada delante del sensor"}},{"id":"near","kind":"boolean","text":{"en":"something closer than %1 cm? TRIG %2 ECHO %3","he":"יש משהו קרוב מ-%1 ס״מ? TRIG %2 ECHO %3","ar":"هل يوجد شيء أقرب من %1 سم؟ TRIG %2 ECHO %3","es":"¿algo a menos de %1 cm? TRIG %2 ECHO %3"},"args":[{"name":"D","type":"number","default":10},{"name":"T","type":"pin","default":"pin1"},{"name":"E","type":"pin","default":"pin2"}],"code":"(0 < _sonar({T}, {E}) < {D})"}]},{"id":"servo","version":1,"icon":"⚙️","colour":"#E5732E","tags":["motors"],"name":{"en":"Servo motor","he":"מנוע סרוו","ar":"محرك سيرفو","es":"Servomotor"},"description":{"en":"A servo turns to an angle from 0 to 180. A 360 servo spins at a speed. Connect the signal wire (orange) to a pin.","he":"סרוו מסתובב לזווית מ-0 עד 180. סרוו 360 מסתובב במהירות שבוחרים. מחברים את חוט האות (הכתום) ליציאה.","ar":"السيرفو يدور إلى زاوية من 0 إلى 180. سيرفو 360 يدور بسرعة تختارونها. صِلوا سلك الإشارة (البرتقالي) بمنفذ.","es":"Un servo gira a un ángulo de 0 a 180. Un servo 360 gira a la velocidad que elijas. Conecta el cable de señal (naranja) a un pin."},"helper":"def _servo(p, a):\n  a = max(0, min(180, int(a)))\n  p.set_analog_period(20)\n  p.write_analog(26 + a * 102 // 180)\ndef _servo_speed(p, s):\n  s = max(-100, min(100, int(s)))\n  _servo(p, 90 + s * 90 // 100)\ndef _servo_stop(p):\n  p.write_analog(0)\n","sim":"import simjs as _xj\ndef _servo(p, a):\n  _xj.extset('servo.arm', 'P' + str(p._n), max(0, min(180, int(a))))\ndef _servo_speed(p, s):\n  _xj.extset('servo.arm', 'P' + str(p._n), 's' + str(max(-100, min(100, int(s)))))\ndef _servo_stop(p):\n  _xj.extset('servo.arm', 'P' + str(p._n), 's0')\n","parts":{"arm":{"kind":"servo","label":{"en":"Servo","he":"סרוו","ar":"سيرفو","es":"Servo"}}},"blocks":[{"id":"angle","kind":"statement","text":{"en":"servo %1 to angle %2","he":"סרוו %1 לזווית %2","ar":"السيرفو %1 إلى الزاوية %2","es":"servo %1 al ángulo %2"},"args":[{"name":"PIN","type":"pin","default":"pin0"},{"name":"A","type":"number","default":90}],"code":"_servo({PIN}, {A})","tip":{"en":"0 to 180 degrees. 90 is the middle","he":"0 עד 180 מעלות. 90 זה האמצע","ar":"من 0 إلى 180 درجة. 90 هي المنتصف","es":"De 0 a 180 grados. 90 es el centro"}},{"id":"speed","kind":"statement","text":{"en":"360 servo %1 speed %2 (-100 to 100)","he":"סרוו 360 %1 מהירות %2 (‎-100 עד 100)","ar":"سيرفو 360 %1 السرعة %2 (‎-100 إلى 100)","es":"servo 360 %1 velocidad %2 (-100 a 100)"},"args":[{"name":"PIN","type":"pin","default":"pin0"},{"name":"S","type":"number","default":50}],"code":"_servo_speed({PIN}, {S})","tip":{"en":"Minus turns the other way. 0 stops","he":"מינוס מסתובב לצד השני. 0 עוצר","ar":"السالب يدور في الاتجاه الآخر. 0 يوقف","es":"Negativo gira al otro lado. 0 lo para"}},{"id":"stop","kind":"statement","text":{"en":"stop servo %1","he":"עצור סרוו %1","ar":"أوقف السيرفو %1","es":"parar servo %1"},"args":[{"name":"PIN","type":"pin","default":"pin0"}],"code":"_servo_stop({PIN})"}]},{"id":"oled","version":1,"icon":"🖥️","colour":"#3B5BDB","tags":["screens"],"name":{"en":"OLED screen","he":"מסך OLED","ar":"شاشة OLED","es":"Pantalla OLED"},"description":{"en":"A small 128×64 screen (SSD1306, I2C). Connect SCL to P19 and SDA to P20, or use an expansion board. English letters and numbers.","he":"מסך קטן 128×64 ‏(SSD1306, ‏I2C). מחברים SCL ל-P19 ו-SDA ל-P20, או משתמשים בלוח הרחבה. אותיות באנגלית ומספרים.","ar":"شاشة صغيرة 128×64 ‏(SSD1306، I2C). صِلوا SCL بـ P19 و SDA بـ P20، أو استعملوا لوحة توسعة. حروف إنجليزية وأرقام.","es":"Una pantalla pequeña de 128×64 (SSD1306, I2C). Conecta SCL a P19 y SDA a P20, o usa una placa de expansión. Letras en inglés y números."},"helper":"from microbit import i2c\n_OK = [0]\ndef _oc(*c):\n  for x in c:\n    i2c.write(0x3C, bytes([0, x]))\ndef _ow(p, c, d):\n  _oc(0x21, c, 127, 0x22, p, 7)\n  for i in range(0, len(d), 32):\n    i2c.write(0x3C, bytes([0x40]) + bytes(d[i:i + 32]))\ndef _oled_init():\n  if _OK[0]:\n    return\n  _OK[0] = 1\n  _oc(0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0x8D, 0x14, 0x20, 0x00, 0xA1, 0xC8, 0xDA, 0x12, 0x81, 0xCF, 0xD9, 0xF1, 0xDB, 0x40, 0xA4, 0xA6, 0xAF)\n  _oled_clear()\ndef _oled_clear():\n  _oled_init()\n  for p in range(8):\n    _ow(p, 0, bytes(128))\ndef _oglyph(ch):\n  try:\n    return Image(ch)\n  except Exception:\n    return Image('?')\ndef _oled_text(s, l, c, pad):\n  _oled_init()\n  s = str(s)\n  l = max(1, min(8, int(l))) - 1\n  c = max(1, min(21, int(c))) - 1\n  s = s[:21 - c]\n  if pad:\n    s = s + ' ' * (21 - c - len(s))\n  d = bytearray(len(s) * 6)\n  for k in range(len(s)):\n    g = _oglyph(s[k])\n    for x in range(5):\n      b = 0\n      for y in range(5):\n        if g.get_pixel(x, y):\n          b |= 2 << y\n      d[k * 6 + x] = b\n  _ow(l, c * 6, d)\ndef _oled_big(s, l):\n  _oled_init()\n  s = str(s)[:10]\n  s = s + ' ' * (10 - len(s))\n  l = max(1, min(7, int(l))) - 1\n  lo = bytearray(120)\n  hi = bytearray(120)\n  for k in range(10):\n    g = _oglyph(s[k])\n    for x in range(5):\n      b = 0\n      for y in range(5):\n        if g.get_pixel(x, y):\n          b |= 3 << (y * 2 + 3)\n      for z in (0, 1):\n        lo[k * 12 + x * 2 + z] = b & 255\n        hi[k * 12 + x * 2 + z] = b >> 8\n  _ow(l, 0, lo)\n  _ow(l + 1, 0, hi)\ndef _oled_bar(v, l):\n  _oled_init()\n  l = max(1, min(8, int(l))) - 1\n  n = max(0, min(100, int(v))) * 126 // 100\n  d = bytearray(128)\n  d[0] = 0x7E\n  d[127] = 0x7E\n  for x in range(1, 127):\n    d[x] = 0x7E if x <= n else 0x42\n  _ow(l, 0, d)\n","sim":"import simjs as _xj\n_OK = [0]\ndef _oc(*c):\n  pass\ndef _ow(p, c, d):\n  _xj.extset('oled.screen', '', 'w|%d|%d|%s' % (p, c, ''.join(['%02x' % x for x in d])))\ndef _oled_init():\n  if _OK[0]:\n    return\n  _OK[0] = 1\n  _oc(0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0x8D, 0x14, 0x20, 0x00, 0xA1, 0xC8, 0xDA, 0x12, 0x81, 0xCF, 0xD9, 0xF1, 0xDB, 0x40, 0xA4, 0xA6, 0xAF)\n  _oled_clear()\ndef _oled_clear():\n  _oled_init()\n  for p in range(8):\n    _ow(p, 0, bytes(128))\ndef _oglyph(ch):\n  try:\n    return Image(ch)\n  except Exception:\n    return Image('?')\ndef _oled_text(s, l, c, pad):\n  _oled_init()\n  s = str(s)\n  l = max(1, min(8, int(l))) - 1\n  c = max(1, min(21, int(c))) - 1\n  s = s[:21 - c]\n  if pad:\n    s = s + ' ' * (21 - c - len(s))\n  d = bytearray(len(s) * 6)\n  for k in range(len(s)):\n    g = _oglyph(s[k])\n    for x in range(5):\n      b = 0\n      for y in range(5):\n        if g.get_pixel(x, y):\n          b |= 2 << y\n      d[k * 6 + x] = b\n  _ow(l, c * 6, d)\ndef _oled_big(s, l):\n  _oled_init()\n  s = str(s)[:10]\n  s = s + ' ' * (10 - len(s))\n  l = max(1, min(7, int(l))) - 1\n  lo = bytearray(120)\n  hi = bytearray(120)\n  for k in range(10):\n    g = _oglyph(s[k])\n    for x in range(5):\n      b = 0\n      for y in range(5):\n        if g.get_pixel(x, y):\n          b |= 3 << (y * 2 + 3)\n      for z in (0, 1):\n        lo[k * 12 + x * 2 + z] = b & 255\n        hi[k * 12 + x * 2 + z] = b >> 8\n  _ow(l, 0, lo)\n  _ow(l + 1, 0, hi)\ndef _oled_bar(v, l):\n  _oled_init()\n  l = max(1, min(8, int(l))) - 1\n  n = max(0, min(100, int(v))) * 126 // 100\n  d = bytearray(128)\n  d[0] = 0x7E\n  d[127] = 0x7E\n  for x in range(1, 127):\n    d[x] = 0x7E if x <= n else 0x42\n  _ow(l, 0, d)\n","parts":{"screen":{"kind":"screen","label":{"en":"OLED screen","he":"מסך OLED","ar":"شاشة OLED","es":"Pantalla OLED"}}},"blocks":[{"id":"clear","kind":"statement","text":{"en":"clear the OLED screen","he":"נקה את מסך ה-OLED","ar":"امسح شاشة OLED","es":"borrar la pantalla OLED"},"args":[],"code":"_oled_clear()"},{"id":"line","kind":"statement","text":{"en":"OLED: write %1 on line %2","he":"OLED: כתוב %1 בשורה %2","ar":"OLED: اكتب %1 في السطر %2","es":"OLED: escribir %1 en la línea %2"},"args":[{"name":"S","type":"text","default":"Hello!"},{"name":"L","type":"number","default":1}],"code":"_oled_text({S}, {L}, 1, 1)","tip":{"en":"Lines 1 to 8. The whole line is written again","he":"שורות 1 עד 8. כל השורה נכתבת מחדש","ar":"الأسطر من 1 إلى 8. يُكتب السطر كله من جديد","es":"Líneas 1 a 8. Se escribe toda la línea de nuevo"}},{"id":"at","kind":"statement","text":{"en":"OLED: write %1 on line %2 at place %3","he":"OLED: כתוב %1 בשורה %2 במקום %3","ar":"OLED: اكتب %1 في السطر %2 في الموضع %3","es":"OLED: escribir %1 en la línea %2 en el lugar %3"},"args":[{"name":"S","type":"text","default":"A"},{"name":"L","type":"number","default":1},{"name":"C","type":"number","default":1}],"code":"_oled_text({S}, {L}, {C}, 0)","tip":{"en":"Places 1 to 21 in each line","he":"מקומות 1 עד 21 בכל שורה","ar":"المواضع من 1 إلى 21 في كل سطر","es":"Lugares 1 a 21 en cada línea"}},{"id":"big","kind":"statement","text":{"en":"OLED: write big %1 on line %2","he":"OLED: כתוב גדול %1 בשורה %2","ar":"OLED: اكتب كبيرًا %1 في السطر %2","es":"OLED: escribir grande %1 en la línea %2"},"args":[{"name":"S","type":"text","default":"123"},{"name":"L","type":"number","default":3}],"code":"_oled_big({S}, {L})","tip":{"en":"Up to 10 letters. Uses two lines","he":"עד 10 אותיות. תופס שתי שורות","ar":"حتى 10 حروف. يأخذ سطرين","es":"Hasta 10 letras. Usa dos líneas"}},{"id":"bar","kind":"statement","text":{"en":"OLED: bar %1 of 100 on line %2","he":"OLED: פס %1 מתוך 100 בשורה %2","ar":"OLED: شريط %1 من 100 في السطر %2","es":"OLED: barra %1 de 100 en la línea %2"},"args":[{"name":"V","type":"number","default":50},{"name":"L","type":"number","default":8}],"code":"_oled_bar({V}, {L})"}]},{"id":"grove","version":1,"icon":"🔌","colour":"#2E9E6B","tags":["sensors","lights"],"name":{"en":"Simple parts","he":"רכיבים פשוטים","ar":"قطع بسيطة","es":"Piezas simples"},"description":{"en":"Grove and similar parts on one pin: soil moisture, knob, motion sensor, button and LED.","he":"רכיבי Grove ודומים להם על יציאה אחת: לחות אדמה, כפתור סיבוב, חיישן תנועה, לחצן ונורה.","ar":"قطع Grove وما يشبهها على منفذ واحد: رطوبة التربة، مقبض دوّار، حساس حركة، زر ومصباح.","es":"Piezas Grove y parecidas en un pin: humedad del suelo, perilla, sensor de movimiento, botón y LED."},"helper":"def _g_moist(p):\n  return p.read_analog() * 100 // 1023\ndef _g_knob(p):\n  return p.read_analog() * 100 // 1023\ndef _g_motion(p):\n  return p.read_digital() == 1\ndef _g_btn(p):\n  return p.read_digital() == 1\ndef _g_led(p, s):\n  p.write_digital(s)\n","sim":"import simjs as _xj\ndef _g_moist(p):\n  return int(_xj.extget('grove.moist', 'P' + str(p._n)))\ndef _g_knob(p):\n  return int(_xj.extget('grove.knob', 'P' + str(p._n)))\ndef _g_motion(p):\n  return bool(_xj.extget('grove.motion', 'P' + str(p._n)))\ndef _g_btn(p):\n  return bool(_xj.extget('grove.btn', 'P' + str(p._n)))\ndef _g_led(p, s):\n  _xj.extset('grove.led', 'P' + str(p._n), 1 if s else 0)\n","parts":{"moist":{"kind":"slider","min":0,"max":100,"value":50,"unit":"%","label":{"en":"Soil moisture","he":"לחות אדמה","ar":"رطوبة التربة","es":"Humedad del suelo"}},"knob":{"kind":"slider","min":0,"max":100,"value":50,"unit":"%","label":{"en":"Knob","he":"כפתור סיבוב","ar":"مقبض دوّار","es":"Perilla"}},"motion":{"kind":"switch","label":{"en":"Motion","he":"תנועה","ar":"حركة","es":"Movimiento"}},"btn":{"kind":"switch","label":{"en":"Button","he":"לחצן","ar":"زر","es":"Botón"}},"led":{"kind":"lamp","colour":"#FF3B30","label":{"en":"LED","he":"נורה","ar":"مصباح","es":"LED"}}},"blocks":[{"id":"moist","kind":"reporter","text":{"en":"soil moisture (%) on %1","he":"לחות אדמה (%) ב-%1","ar":"رطوبة التربة (%) على %1","es":"humedad del suelo (%) en %1"},"args":[{"name":"P","type":"apin","default":"pin0"}],"code":"_g_moist({P})","tip":{"en":"0 is dry, 100 is very wet","he":"0 יבש, 100 רטוב מאוד","ar":"0 جاف، 100 رطب جدًا","es":"0 es seco, 100 muy húmedo"}},{"id":"knob","kind":"reporter","text":{"en":"knob (%) on %1","he":"כפתור סיבוב (%) ב-%1","ar":"المقبض الدوّار (%) على %1","es":"perilla (%) en %1"},"args":[{"name":"P","type":"apin","default":"pin1"}],"code":"_g_knob({P})"},{"id":"motion","kind":"boolean","text":{"en":"motion on %1?","he":"יש תנועה ב-%1?","ar":"هل توجد حركة على %1؟","es":"¿movimiento en %1?"},"args":[{"name":"P","type":"pin","default":"pin1"}],"code":"_g_motion({P})","tip":{"en":"A PIR motion sensor","he":"חיישן תנועה PIR","ar":"حساس حركة PIR","es":"Un sensor de movimiento PIR"}},{"id":"btn","kind":"boolean","text":{"en":"button on %1 pressed?","he":"הלחצן ב-%1 לחוץ?","ar":"هل الزر على %1 مضغوط؟","es":"¿botón en %1 pulsado?"},"args":[{"name":"P","type":"pin","default":"pin2"}],"code":"_g_btn({P})"},{"id":"led","kind":"statement","text":{"en":"LED on %1 %2","he":"נורה ב-%1 %2","ar":"المصباح على %1 %2","es":"LED en %1 %2"},"args":[{"name":"P","type":"pin","default":"pin0"},{"name":"S","type":"dropdown","options":[[{"en":"on","he":"דולקת","ar":"يضيء","es":"encendido"},"1"],[{"en":"off","he":"כבויה","ar":"ينطفئ","es":"apagado"},"0"]]}],"code":"_g_led({P}, {S})"}]}]}</script>
+<script type="module">
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const { initializeApp } = await import(FB + 'firebase-app.js');
+const { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } = await import(FB + 'firebase-auth.js');
+const { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, where, serverTimestamp } = await import(FB + 'firebase-firestore.js');
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyB9eRhzwCjhXpjk8fbH6rScPDy4G-7QReg',
+  authDomain: 'microbitext.firebaseapp.com',
+  projectId: 'microbitext',
+  storageBucket: 'microbitext.firebasestorage.app',
+  messagingSenderId: '192610453605',
+  appId: '1:192610453605:web:c353cd933a68aee40ede8c',
+};
+const ADMIN = 'scratchjredu@gmail.com';
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = getFirestore(fb);
+
+const $ = id => document.getElementById(id);
+const H = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const tx = o => typeof o === 'string' ? o : (o && (o.he || o.en || Object.values(o)[0])) || '';
+const msg = (el, text, kind) => { $(el).innerHTML = text ? '<div class="msg ' + (kind || '') + '">' + text + '</div>' : ''; };
+const BUILTIN = JSON.parse($('builtin').textContent);
+let me = null, role = null;
+
+/* ---------- signing in ---------- */
+$('signIn').onclick = async () => {
+  msg('signMsg', '');
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { msg('signMsg', 'הכניסה לא הצליחה: ' + H(e.code || e.message), 'err'); }
+};
+$('signOut2').onclick = () => signOut(auth);
+onAuthStateChanged(auth, async user => {
+  me = user; role = null;
+  $('out').classList.toggle('hide', !!user);
+  $('noPerm').classList.add('hide'); $('app').classList.add('hide');
+  if (!user) { $('who').innerHTML = ''; return; }
+  const email = (user.email || '').toLowerCase();
+  if (email === ADMIN && user.emailVerified !== false) role = 'admin';
+  else { try { const d = await getDoc(doc(db, 'editors', email)); if (d.exists()) role = 'editor'; } catch (e) {} }
+  $('who').innerHTML = '<span class="ltr">' + H(email) + '</span>' + (role ? '<span class="role ' + role + '">' + (role === 'admin' ? 'מפתח' : 'מורה מורשה') + '</span>' : '') + '<button id="signOut">יציאה</button>';
+  $('signOut').onclick = () => signOut(auth);
+  if (!role) { $('npEmail').textContent = email; $('noPerm').classList.remove('hide'); return; }
+  $('app').classList.remove('hide');
+  document.querySelectorAll('.adm').forEach(el => el.classList.toggle('hide', role !== 'admin'));
+  $('submit').classList.toggle('hide', role === 'admin');
+  $('tabPend').textContent = role === 'admin' ? '⏳ ממתינות לאישור' : '📨 מה ששלחתי';
+  show('conv');
+});
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
+function show(t) {
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  document.querySelectorAll('section[data-p]').forEach(s => s.classList.toggle('hide', s.dataset.p !== t));
+  if (t === 'pend') loadPending();
+  if (t === 'gal') loadGalleryList();
+  if (t === 'eds') loadEditors();
+}
+
+/* ---------- reading a MakeCode extension from GitHub ---------- */
+function rawBase(u) {
+  u = u.trim().replace(/\.git$/, '');
+  if (!/^https?:\/\//.test(u)) u = 'https://' + u.replace(/^\/+/, '');
+  let m = u.match(/^https?:\/\/(?:www\.)?github\.com\/([^\/]+)\/([^\/?#]+)(?:\/(?:tree|blob)\/([^\/?#]+)(\/[^?#]*)?)?/i);
+  if (m) return 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/' + (m[3] || 'HEAD') + (m[4] || '').replace(/\/(pxt\.json)?$/, '');
+  m = u.match(/^https?:\/\/makecode\.microbit\.org\/pkg\/([^\/]+)\/([^\/?#]+)/i);
+  if (m) return 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/HEAD';
+  throw new Error('זו לא כתובת של GitHub');
+}
+async function getText(url) { const r = await fetch(url, {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status + ' ' + url); return r.text(); }
+async function readExtension(u) {
+  const base = rawBase(u);
+  const pxt = JSON.parse(await getText(base + '/pxt.json'));
+  const files = {};
+  for (const f of pxt.files || []) if (/\.ts$/.test(f) && !/test\.ts$/.test(f)) { try { files[f] = await getText(base + '/' + f); } catch (e) {} }
+  const cpp = (pxt.files || []).filter(f => /\.(cpp|h)$/.test(f));
+  const locales = {};
+  const names = [...new Set([pxt.name, String(pxt.name || '').replace(/^pxt-/, '')])];
+  for (const [lang, dirs] of [['he', ['he']], ['ar', ['ar']], ['es', ['es-ES', 'es']]]) {
+    for (const d of dirs) { if (locales[lang]) break; for (const n of names) { try { locales[lang] = JSON.parse(await getText(base + '/_locales/' + d + '/' + n + '-strings.json')); break; } catch (e) {} } }
+  }
+  const src = u.trim();
+  let r = MKCONV.convert(files, {locales, source: src, description: pxt.description});
+  /* an id that the gallery already uses gets "_mk", so a converted extension never replaces another one */
+  const taken = new Set(BUILTIN.extensions.map(e => e.id));
+  try { const g = await readGallery(); if (g) g.extensions.forEach(e => taken.add(e.id)); } catch (e) {}
+  if (taken.has(r.ext.id)) r = MKCONV.convert(files, {locales, source: src, description: pxt.description, id: (r.ext.id.slice(0, 20) + '_mk')});
+  r.report.cpp = cpp;
+  r.report.langs = Object.keys(locales);
+  return r;
+}
+
+/* ---------- the editor ---------- */
+let cur = null;   /* {ext, report, include:Set, status:{id:'ok'|'check'|'fail'}} */
+$('go').onclick = async () => {
+  const u = $('url').value; if (!u.trim()) return;
+  msg('convMsg', '<span class="spin"></span> קורא את ההרחבה…');
+  $('go').disabled = true;
+  try {
+    const r = await readExtension(u);
+    const status = {}, notes = {};
+    for (const b of r.report.blocks) { status[b.id] = b.status; notes[b.id] = b.notes; }
+    cur = {ext: r.ext, report: r.report, status, notes, include: new Set(r.report.blocks.filter(b => b.status !== 'fail').map(b => b.id))};
+    let m = 'נקראו ' + r.report.blocks.length + ' לבנים' + (r.report.langs.length ? ', עם תרגום ל: ' + r.report.langs.join(', ') : ', בלי תרגומים (הטקסט באנגלית)') + '.';
+    if (r.report.cpp.length) m += '<br>⚠️ יש בהרחבה קוד C++ (' + H(r.report.cpp.join(', ')) + '). לבנים שתלויות בו לא יעבדו.';
+    msg('convMsg', m, 'ok');
+    fill();
+  } catch (e) { msg('convMsg', 'לא הצלחתי לקרוא את ההרחבה. ' + H(e.message === 'no blocks' ? 'לא נמצאו בה לבנים.' : e.message), 'err'); }
+  $('go').disabled = false;
+};
+$('openFile').onchange = async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  try {
+    const obj = JSON.parse(await f.text());
+    const r = EXTCHECK.unpack(obj);
+    if (!r.ok.length) throw new Error(r.bad[0] || 'not a microbitext file');
+    openExt(r.ok[0]);
+    msg('convMsg', 'נפתח הקובץ "' + H(tx(r.ok[0].name)) + '".' + (r.ok.length > 1 ? ' יש בו ' + r.ok.length + ' הרחבות, נפתחה הראשונה.' : ''), 'ok');
+  } catch (e) { msg('convMsg', 'הקובץ לא נפתח: ' + H(e.message), 'err'); }
+};
+function openExt(ext) {
+  const status = {}, notes = {};
+  for (const b of ext.blocks) { status[b.id] = 'ok'; notes[b.id] = []; }
+  cur = {ext: JSON.parse(JSON.stringify(ext)), report: null, status, notes, include: new Set(ext.blocks.map(b => b.id))};
+  fill(); show('conv');
+  $('editor').scrollIntoView({behavior: 'smooth'});
+}
+const asObj = o => typeof o === 'string' ? {en: o} : Object.assign({}, o || {});
+function fill() {
+  const e = cur.ext;
+  e.name = asObj(e.name); e.description = asObj(e.description);
+  $('nHe').value = e.name.he || ''; $('nEn').value = e.name.en || ''; $('nAr').value = e.name.ar || ''; $('nEs').value = e.name.es || '';
+  $('dHe').value = e.description.he || ''; $('dEn').value = e.description.en || '';
+  $('eId').value = e.id; $('eIcon').value = e.icon || '🧩'; $('eColour').value = e.colour || '#6B7280'; $('eTag').value = (e.tags || [])[0] || '';
+  $('helper').value = e.helper || '';
+  const cnt = s => Object.values(cur.status).filter(x => x === s).length;
+  $('sum').innerHTML = '<div>✅ <span>' + cnt('ok') + '</span></div><div>⚠️ <span>' + cnt('check') + '</span></div><div>❌ <span>' + cnt('fail') + '</span></div>';
+  const ic = {ok: '✅', check: '⚠️', fail: '❌'};
+  $('blocks').innerHTML = e.blocks.map((b, i) => {
+    const t = asObj(b.text);
+    return '<tr data-i="' + i + '"><td class="st">' + ic[cur.status[b.id] || 'ok'] + '</td>' +
+      '<td><input type="checkbox" class="inc"' + (cur.include.has(b.id) ? ' checked' : '') + '></td>' +
+      '<td class="txt"><input type="text" class="tEn ltr" value="' + H(t.en || '') + '" title="English">' +
+      '<input type="text" class="tHe" placeholder="עברית" value="' + H(t.he || '') + '">' +
+      '<details><summary>ערבית וספרדית</summary><input type="text" class="tAr" placeholder="عربي" value="' + H(t.ar || '') + '"><input type="text" class="tEs ltr" placeholder="Español" value="' + H(t.es || '') + '"></details>' +
+      '<div class="notes">' + H(b.kind) + ' · ' + H(b.code) + '</div></td>' +
+      '<td class="notes">' + H((cur.notes[b.id] || []).join(' · ')) + '</td></tr>';
+  }).join('');
+  const hn = cur.report ? cur.report.helpers.filter(h => h.status !== 'ok') : [];
+  $('helperNotes').innerHTML = hn.length ? hn.map(h => (h.status === 'fail' ? '❌ ' : '⚠️ ') + H(h.name) + ': ' + H(h.notes.join(', '))).join('<br>') : 'אין.';
+  $('editor').classList.remove('hide');
+  msg('saveMsg', '');
+}
+$('blocks').addEventListener('change', ev => {
+  const tr = ev.target.closest('tr'); if (!tr) return;
+  const b = cur.ext.blocks[+tr.dataset.i];
+  if (ev.target.classList.contains('inc')) { if (ev.target.checked) cur.include.add(b.id); else cur.include.delete(b.id); return; }
+  const t = asObj(b.text);
+  for (const [cls, lang] of [['tEn', 'en'], ['tHe', 'he'], ['tAr', 'ar'], ['tEs', 'es']]) {
+    const v = tr.querySelector('.' + cls).value.trim();
+    if (v) t[lang] = v; else delete t[lang];
+  }
+  b.text = t;
+});
+/* the extension as it will be saved: only the ticked blocks, and it must pass the app's checks */
+function finalExt() {
+  const e = JSON.parse(JSON.stringify(cur.ext));
+  const nm = {en: $('nEn').value.trim(), he: $('nHe').value.trim(), ar: $('nAr').value.trim(), es: $('nEs').value.trim()};
+  const ds = {en: $('dEn').value.trim(), he: $('dHe').value.trim()};
+  for (const o of [nm, ds]) for (const k of Object.keys(o)) if (!o[k]) delete o[k];
+  if (!Object.keys(nm).length) throw new Error('חסר שם להרחבה');
+  e.name = nm; e.description = Object.keys(ds).length ? ds : '';
+  e.id = $('eId').value.trim().toLowerCase(); e.icon = $('eIcon').value.trim() || '🧩'; e.colour = $('eColour').value;
+  e.tags = $('eTag').value ? [$('eTag').value] : [];
+  e.helper = $('helper').value;
+  e.blocks = e.blocks.filter(b => cur.include.has(b.id));
+  if (!e.blocks.length) throw new Error('לא סומנה אף לבנה');
+  e.version = (Number(cur.ext.version) || 1);
+  const c = EXTCHECK.clean(e);
+  if (e.source) c.source = String(e.source).slice(0, 300);
+  return c;
+}
+function withExt(fn) { return async () => { try { await fn(finalExt()); } catch (err) { msg('saveMsg', 'יש בעיה: ' + H(err.message), 'err'); } }; }
+$('dl').onclick = withExt(async e => {
+  const blob = new Blob([JSON.stringify({microbitext: 1, version: new Date().toISOString().slice(0, 10), extensions: [e]}, null, 1)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'microbitext.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  msg('saveMsg', 'הקובץ נשמר.', 'ok');
+});
+$('submit').onclick = withExt(async e => {
+  await addDoc(collection(db, 'pending'), {ext: JSON.stringify(e), name: tx(e.name), id: e.id, by: me.email.toLowerCase(), at: serverTimestamp()});
+  msg('saveMsg', 'נשלח לאישור. כשהמפתח יאשר, ההרחבה תופיע בגלריה.', 'ok');
+});
+$('publish').onclick = withExt(async e => {
+  const g = await publish(e);
+  msg('saveMsg', 'ההרחבה "' + H(tx(e.name)) + '" פורסמה. בגלריה יש עכשיו ' + g.extensions.length + ' הרחבות.', 'ok');
+});
+
+/* ---------- the gallery (only the developer writes it) ---------- */
+const GAL = () => doc(db, 'public', 'gallery');
+async function readGallery() {
+  const d = await getDoc(GAL());
+  if (!d.exists()) return null;
+  try { return JSON.parse(d.data().data); } catch (e) { return null; }
+}
+async function writeGallery(pack) {
+  pack.microbitext = 1;
+  pack.version = new Date().toISOString();
+  await setDoc(GAL(), {data: JSON.stringify(pack), updated: serverTimestamp(), by: me.email.toLowerCase()});
+  return pack;
+}
+async function publish(e) {
+  /* the first time, the gallery starts from the one inside the app, so its extensions stay */
+  const g = (await readGallery()) || JSON.parse(JSON.stringify(BUILTIN));
+  const old = g.extensions.findIndex(x => x.id === e.id);
+  if (old >= 0 && (g.extensions[old].source || '') !== (e.source || '') && !confirmReplace(e.id)) throw new Error('בגלריה כבר יש הרחבה אחרת עם המזהה "' + e.id + '". שנו את המזהה, או לחצו שוב כדי להחליף אותה.');
+  if (old >= 0) { e.version = Math.max(Number(e.version) || 1, (Number(g.extensions[old].version) || 1) + 1); g.extensions[old] = e; }
+  else g.extensions.push(e);
+  return writeGallery(g);
+}
+let replaceArmed = '';
+function confirmReplace(id) { if (replaceArmed === id) { replaceArmed = ''; return true; } replaceArmed = id; return false; }
+async function loadGalleryList() {
+  $('galList').innerHTML = '<span class="spin"></span>';
+  msg('galMsg', '');
+  try {
+    const g = await readGallery();
+    const pack = g || BUILTIN;
+    $('galInfo').textContent = g ? 'עודכנה לאחרונה: ' + new Date(g.version).toLocaleString('he-IL') + '. התוכנה של הילדים קוראת את הגלריה הזאת.'
+      : 'עוד לא פורסמה גלריה, אז הילדים רואים את הגלריה שבתוך התוכנה (' + BUILTIN.extensions.length + ' הרחבות).';
+    $('galList').innerHTML = pack.extensions.map(e => '<div class="item" data-id="' + H(e.id) + '"><span class="ico">' + H(e.icon || '🧩') + '</span><b>' + H(tx(e.name)) + '</b>' +
+      '<span class="chip ltr">' + H(e.id) + '</span><span class="chip">' + e.blocks.length + ' לבנים</span><span class="grow"></span>' +
+      '<button class="edit">✏️ עריכה</button>' + (g ? '<button class="bad rm">✕ הסרה מהגלריה</button>' : '') + '</div>').join('');
+    $('galList').onclick = async ev => {
+      const it = ev.target.closest('.item'); if (!it) return;
+      const e = pack.extensions.find(x => x.id === it.dataset.id);
+      if (ev.target.closest('.edit')) openExt(e);
+      if (ev.target.closest('.rm')) {
+        if (ev.target.dataset.sure !== '1') { ev.target.dataset.sure = '1'; ev.target.textContent = 'בטוח? לחצו שוב'; return; }
+        g.extensions = g.extensions.filter(x => x.id !== e.id);
+        await writeGallery(g); loadGalleryList();
+      }
+    };
+  } catch (e) { msg('galMsg', 'לא הצלחתי לקרוא את הגלריה: ' + H(e.message), 'err'); $('galList').innerHTML = ''; }
+}
+$('galSeed').onclick = async ev => {
+  const b = ev.currentTarget;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'בטוח? הגלריה תחזור ל-' + BUILTIN.extensions.length + ' ההרחבות שבתוך התוכנה'; return; }
+  b.dataset.sure = ''; b.textContent = '↺ התחלה מהגלריה שבתוך התוכנה';
+  try { await writeGallery(JSON.parse(JSON.stringify(BUILTIN))); loadGalleryList(); msg('galMsg', 'הגלריה פורסמה מחדש.', 'ok'); }
+  catch (e) { msg('galMsg', 'לא הצלחתי: ' + H(e.message), 'err'); }
+};
+
+/* ---------- waiting for approval ---------- */
+async function loadPending() {
+  $('pendTitle').textContent = role === 'admin' ? 'ממתינות לאישור' : 'מה ששלחתי (ממתין לאישור)';
+  $('pendList').innerHTML = '<span class="spin"></span>';
+  try {
+    const q = role === 'admin' ? collection(db, 'pending') : query(collection(db, 'pending'), where('by', '==', me.email.toLowerCase()));
+    const snap = await getDocs(q);
+    const items = [];
+    snap.forEach(d => items.push({key: d.id, ...d.data()}));
+    if (!items.length) { $('pendList').innerHTML = '<p class="muted">אין כרגע הרחבות שממתינות.</p>'; return; }
+    $('pendList').innerHTML = items.map(p => '<div class="item" data-k="' + H(p.key) + '"><span class="ico">📦</span><b>' + H(p.name) + '</b><span class="chip ltr">' + H(p.by) + '</span>' +
+      (p.at && p.at.toDate ? '<span class="chip">' + p.at.toDate().toLocaleString('he-IL') + '</span>' : '') + '<span class="grow"></span>' +
+      '<button class="view">👁 תצוגה</button>' + (role === 'admin' ? '<button class="ok yes">✓ אישור</button><button class="bad no">✕ דחייה</button>' : '<button class="bad no">✕ מחיקה</button>') + '</div>').join('');
+    $('pendList').onclick = async ev => {
+      const it = ev.target.closest('.item'); if (!it) return;
+      const p = items.find(x => x.key === it.dataset.k);
+      let e; try { e = EXTCHECK.clean(JSON.parse(p.ext)); } catch (err) { alertIn(it, 'הקובץ פגום: ' + err.message); return; }
+      if (ev.target.closest('.view')) openExt(e);
+      if (ev.target.closest('.yes')) { await publish(e); await deleteDoc(doc(db, 'pending', p.key)); loadPending(); }
+      if (ev.target.closest('.no')) {
+        if (ev.target.dataset.sure !== '1') { ev.target.dataset.sure = '1'; ev.target.textContent = 'בטוח?'; return; }
+        await deleteDoc(doc(db, 'pending', p.key)); loadPending();
+      }
+    };
+  } catch (e) { $('pendList').innerHTML = '<div class="msg err">לא הצלחתי לקרוא: ' + H(e.message) + '</div>'; }
+}
+function alertIn(el, t) { const d = document.createElement('div'); d.className = 'msg err'; d.textContent = t; el.after(d); }
+
+/* ---------- approved teachers (only the developer) ---------- */
+async function loadEditors() {
+  $('edList').innerHTML = '<span class="spin"></span>';
+  try {
+    const snap = await getDocs(collection(db, 'editors'));
+    const list = []; snap.forEach(d => list.push(d.id));
+    $('edList').innerHTML = list.length ? list.map(e => '<div class="item" data-e="' + H(e) + '"><span class="ico">👤</span><b class="ltr">' + H(e) + '</b><span class="grow"></span><button class="bad rm">✕ הסרה</button></div>').join('')
+      : '<p class="muted">עוד אין מורים מורשים.</p>';
+    $('edList').onclick = async ev => {
+      const it = ev.target.closest('.item'); if (!it || !ev.target.closest('.rm')) return;
+      if (ev.target.dataset.sure !== '1') { ev.target.dataset.sure = '1'; ev.target.textContent = 'בטוח?'; return; }
+      await deleteDoc(doc(db, 'editors', it.dataset.e)); loadEditors();
+    };
+  } catch (e) { $('edList').innerHTML = '<div class="msg err">לא הצלחתי לקרוא: ' + H(e.message) + '</div>'; }
+}
+$('edAdd').onclick = async () => {
+  const e = $('edEmail').value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return msg('edMsg', 'זו לא כתובת מייל.', 'err');
+  try { await setDoc(doc(db, 'editors', e), {added: serverTimestamp(), by: me.email.toLowerCase()}); $('edEmail').value = ''; msg('edMsg', H(e) + ' נוסף. עכשיו הוא יכול להיכנס לדף הזה.', 'ok'); loadEditors(); }
+  catch (err) { msg('edMsg', 'לא הצלחתי להוסיף: ' + H(err.message), 'err'); }
+};
+
+</script>
+</body>
+</html>
