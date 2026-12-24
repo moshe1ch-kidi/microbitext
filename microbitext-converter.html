@@ -111,9 +111,9 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         <div class="card">
           <h2>2. פרטי ההרחבה</h2>
           <div class="grid2">
-            <label class="f">שם בעברית<input type="text" id="nHe"></label>
+            <label class="f">שם בעברית<input type="text" id="nHe" dir="rtl"></label>
             <label class="f">שם באנגלית<input type="text" id="nEn" class="ltr"></label>
-            <label class="f">שם בערבית<input type="text" id="nAr"></label>
+            <label class="f">שם בערבית<input type="text" id="nAr" dir="rtl"></label>
             <label class="f">שם בספרדית<input type="text" id="nEs" class="ltr"></label>
             <label class="f">מזהה (אנגלית קטנה)<input type="text" id="eId" class="ltr" maxlength="24"></label>
             <label class="f">סמל<input type="text" id="eIcon" maxlength="4"></label>
@@ -122,7 +122,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
               <select id="eTag"><option value="">—</option><option value="lights">אורות</option><option value="motors">מנועים</option><option value="screens">מסכים</option><option value="sensors">חיישנים</option></select></label>
           </div>
           <div class="grid2" style="margin-top:10px">
-            <label class="f">תיאור בעברית<input type="text" id="dHe"></label>
+            <label class="f">תיאור בעברית<input type="text" id="dHe" dir="rtl"></label>
             <label class="f">תיאור באנגלית<input type="text" id="dEn" class="ltr"></label>
           </div>
         </div>
@@ -1306,8 +1306,8 @@ function fill() {
     return '<tr data-i="' + i + '"><td class="st">' + ic[cur.status[b.id] || 'ok'] + '</td>' +
       '<td><input type="checkbox" class="inc"' + (cur.include.has(b.id) ? ' checked' : '') + '></td>' +
       '<td class="txt"><input type="text" class="tEn ltr" value="' + H(t.en || '') + '" title="English">' +
-      '<input type="text" class="tHe" placeholder="עברית" value="' + H(t.he || '') + '">' +
-      '<details><summary>ערבית וספרדית</summary><input type="text" class="tAr" placeholder="عربي" value="' + H(t.ar || '') + '"><input type="text" class="tEs ltr" placeholder="Español" value="' + H(t.es || '') + '"></details>' +
+      '<input type="text" class="tHe" dir="rtl" placeholder="עברית" value="' + H(t.he || '') + '">' +
+      '<details><summary>ערבית וספרדית</summary><input type="text" class="tAr" dir="rtl" placeholder="عربي" value="' + H(t.ar || '') + '"><input type="text" class="tEs ltr" dir="ltr" placeholder="Español" value="' + H(t.es || '') + '"></details>' +
       '<div class="notes">' + H(b.kind) + ' · ' + H(b.code) + '</div></td>' +
       '<td class="notes">' + H((cur.notes[b.id] || []).join(' · ')) + '</td></tr>';
   }).join('');
@@ -1446,7 +1446,8 @@ async function chromeTranslator(l, mayDownload) {
 }
 /* one text, keeping %1 %2: they travel as [1] [2]; if the translator moves or drops one, the pieces between them are translated one by one */
 async function translateOne(fn, src) {
-  let out = (await fn(src.replace(/%(\d+)/g, '[$1]'))).replace(/\[\s*(\d+)\s*\]/g, '%$1');
+  /* in Hebrew and Arabic a translator often turns [1] around to ]1[, or writes (1) or {1}: all of them are read back */
+  let out = (await fn(src.replace(/%(\d+)/g, '[$1]'))).replace(/[\[\]{}()]\s*(\d+)\s*[\[\]{}()]/g, '%$1').replace(/\u200f|\u200e/g, '');
   if (ph(out) !== ph(src)) {
     const parts = [];
     for (const p of src.split(/(%\d+)/)) parts.push(/^%\d+$/.test(p) || !p.trim() ? p : await fn(p.trim()));
