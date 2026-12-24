@@ -1,0 +1,811 @@
+{
+ "microbitext": 1,
+ "name": {
+  "en": "EV3KIDS extensions for M-micro:bit",
+  "he": "הרחבות EV3KIDS ל-M-micro:bit",
+  "ar": "إضافات EV3KIDS لـ M-micro:bit",
+  "es": "Extensiones EV3KIDS para M-micro:bit"
+ },
+ "version": "2026-12-24",
+ "extensions": [
+  {
+   "id": "neopixel",
+   "version": 1,
+   "icon": "🌈",
+   "colour": "#2699BF",
+   "tags": [
+    "lights"
+   ],
+   "name": {
+    "en": "NeoPixel lights",
+    "he": "נורות NeoPixel",
+    "ar": "مصابيح NeoPixel",
+    "es": "Luces NeoPixel"
+   },
+   "description": {
+    "en": "A strip or ring of colour lights. Connect the data wire (DIN) to a pin, and power to 3V and GND.",
+    "he": "פס או טבעת של נורות צבעוניות. מחברים את חוט הנתונים (DIN) ליציאה, ואת החשמל ל-3V ול-GND.",
+    "ar": "شريط أو حلقة من المصابيح الملوّنة. صِلوا سلك البيانات (DIN) بمنفذ، والكهرباء بـ 3V و GND.",
+    "es": "Una tira o anillo de luces de colores. Conecta el cable de datos (DIN) a un pin y la corriente a 3V y GND."
+   },
+   "helper": "import neopixel\n_np = None\n_npn = 0\n_npb = 30\n_npc = []\ndef _np_start(p, n):\n  global _np, _npn, _npc\n  _npn = max(1, min(64, int(n)))\n  _np = neopixel.NeoPixel(p, _npn)\n  _npc = [(0, 0, 0)] * _npn\n  _np_show()\ndef _np_need():\n  if _np is None:\n    _np_start(pin0, 8)\ndef _np_show():\n  _np_need()\n  for i in range(_npn):\n    c = _npc[i]\n    _np[i] = (c[0] * _npb // 100, c[1] * _npb // 100, c[2] * _npb // 100)\n  _np.show()\ndef _np_rgb(r, g, b):\n  return (max(0, min(255, int(r))), max(0, min(255, int(g))), max(0, min(255, int(b))))\ndef _np_set(i, c):\n  _np_need()\n  i = int(i) - 1\n  if 0 <= i < _npn:\n    _npc[i] = c\n    _np_show()\ndef _np_all(c):\n  global _npc\n  _np_need()\n  _npc = [c] * _npn\n  _np_show()\ndef _np_hue(h):\n  h = int(h) % 360\n  x = (h % 60) * 255 // 60\n  return [(255, x, 0), (255 - x, 255, 0), (0, 255, x), (0, 255 - x, 255), (x, 0, 255), (255, 0, 255 - x)][h // 60]\ndef _np_rainbow():\n  _np_need()\n  for i in range(_npn):\n    _npc[i] = _np_hue(i * 360 // _npn)\n  _np_show()\ndef _np_rotate(k):\n  global _npc\n  _np_need()\n  k = int(k) % _npn\n  if k:\n    _npc = _npc[-k:] + _npc[:-k]\n  _np_show()\ndef _np_bright(p):\n  global _npb\n  _npb = max(0, min(100, int(p)))\n  if _np is not None:\n    _np_show()\n",
+   "simModules": {
+    "neopixel": "# the simulator's NeoPixel: it draws the lights next to the micro:bit\nimport simjs as _j\nclass NeoPixel:\n  def __init__(self, pin, n):\n    self.n = n\n    self.k = 'P' + str(pin._n)\n    self.b = [(0, 0, 0)] * n\n  def __setitem__(self, i, c):\n    self.b[i] = c\n  def __getitem__(self, i):\n    return self.b[i]\n  def __len__(self):\n    return self.n\n  def fill(self, c):\n    self.b = [c] * self.n\n  def clear(self):\n    self.fill((0, 0, 0))\n    self.show()\n  def show(self):\n    _j.extset('neopixel.strip', self.k, ';'.join(['%d,%d,%d' % (c[0], c[1], c[2]) for c in self.b]))\n"
+   },
+   "parts": {
+    "strip": {
+     "kind": "pixels",
+     "label": {
+      "en": "NeoPixel",
+      "he": "נורות NeoPixel",
+      "ar": "مصابيح NeoPixel",
+      "es": "NeoPixel"
+     }
+    }
+   },
+   "blocks": [
+    {
+     "id": "start",
+     "kind": "statement",
+     "text": {
+      "en": "NeoPixel on %1 with %2 lights",
+      "he": "נורות NeoPixel ביציאה %1, מספר נורות %2",
+      "ar": "مصابيح NeoPixel على %1، عدد المصابيح %2",
+      "es": "NeoPixel en %1 con %2 luces"
+     },
+     "args": [
+      {
+       "name": "PIN",
+       "type": "pin",
+       "default": "pin0"
+      },
+      {
+       "name": "N",
+       "type": "number",
+       "default": 8
+      }
+     ],
+     "code": "_np_start({PIN}, {N})",
+     "tip": {
+      "en": "Put this first: the pin of the data wire and how many lights there are",
+      "he": "שמים את זה ראשון: היציאה של חוט הנתונים וכמה נורות יש",
+      "ar": "ضعوه أولًا: منفذ سلك البيانات وعدد المصابيح",
+      "es": "Ponlo primero: el pin del cable de datos y cuántas luces hay"
+     }
+    },
+    {
+     "id": "set",
+     "kind": "statement",
+     "text": {
+      "en": "light %1 colour %2",
+      "he": "נורה %1 בצבע %2",
+      "ar": "المصباح %1 باللون %2",
+      "es": "luz %1 de color %2"
+     },
+     "args": [
+      {
+       "name": "I",
+       "type": "number",
+       "default": 1
+      },
+      {
+       "name": "C",
+       "type": "colour",
+       "default": "red"
+      }
+     ],
+     "code": "_np_set({I}, {C})",
+     "tip": {
+      "en": "The first light is number 1",
+      "he": "הנורה הראשונה היא מספר 1",
+      "ar": "المصباح الأول رقمه 1",
+      "es": "La primera luz es la número 1"
+     }
+    },
+    {
+     "id": "setrgb",
+     "kind": "statement",
+     "text": {
+      "en": "light %1 red %2 green %3 blue %4",
+      "he": "נורה %1 אדום %2 ירוק %3 כחול %4",
+      "ar": "المصباح %1 أحمر %2 أخضر %3 أزرق %4",
+      "es": "luz %1 rojo %2 verde %3 azul %4"
+     },
+     "args": [
+      {
+       "name": "I",
+       "type": "number",
+       "default": 1
+      },
+      {
+       "name": "R",
+       "type": "number",
+       "default": 255
+      },
+      {
+       "name": "G",
+       "type": "number",
+       "default": 0
+      },
+      {
+       "name": "B",
+       "type": "number",
+       "default": 0
+      }
+     ],
+     "code": "_np_set({I}, _np_rgb({R}, {G}, {B}))",
+     "tip": {
+      "en": "Mix a colour: each part goes from 0 to 255",
+      "he": "ערבוב צבע: כל חלק מ-0 עד 255",
+      "ar": "امزجوا لونًا: كل جزء من 0 إلى 255",
+      "es": "Mezcla un color: cada parte va de 0 a 255"
+     }
+    },
+    {
+     "id": "all",
+     "kind": "statement",
+     "text": {
+      "en": "all lights %1",
+      "he": "כל הנורות בצבע %1",
+      "ar": "كل المصابيح باللون %1",
+      "es": "todas las luces de color %1"
+     },
+     "args": [
+      {
+       "name": "C",
+       "type": "colour",
+       "default": "green"
+      }
+     ],
+     "code": "_np_all({C})"
+    },
+    {
+     "id": "rainbow",
+     "kind": "statement",
+     "text": {
+      "en": "rainbow",
+      "he": "קשת בענן",
+      "ar": "قوس قزح",
+      "es": "arcoíris"
+     },
+     "args": [],
+     "code": "_np_rainbow()"
+    },
+    {
+     "id": "rotate",
+     "kind": "statement",
+     "text": {
+      "en": "move the colours by %1",
+      "he": "הזז את הצבעים ב-%1",
+      "ar": "حرّك الألوان بمقدار %1",
+      "es": "mover los colores %1"
+     },
+     "args": [
+      {
+       "name": "K",
+       "type": "number",
+       "default": 1
+      }
+     ],
+     "code": "_np_rotate({K})",
+     "tip": {
+      "en": "Use it in a loop to make the lights run",
+      "he": "בתוך לולאה הנורות רצות",
+      "ar": "داخل حلقة تجري المصابيح",
+      "es": "En un bucle, las luces corren"
+     }
+    },
+    {
+     "id": "bright",
+     "kind": "statement",
+     "text": {
+      "en": "lights brightness %1 (0 to 100)",
+      "he": "בהירות הנורות %1 (0 עד 100)",
+      "ar": "سطوع المصابيح %1 (0 إلى 100)",
+      "es": "brillo de las luces %1 (0 a 100)"
+     },
+     "args": [
+      {
+       "name": "P",
+       "type": "number",
+       "default": 30
+      }
+     ],
+     "code": "_np_bright({P})"
+    },
+    {
+     "id": "off",
+     "kind": "statement",
+     "text": {
+      "en": "turn all lights off",
+      "he": "כבה את כל הנורות",
+      "ar": "أطفئ كل المصابيح",
+      "es": "apagar todas las luces"
+     },
+     "args": [],
+     "code": "_np_all((0, 0, 0))"
+    }
+   ]
+  },
+  {
+   "id": "sonar",
+   "version": 1,
+   "icon": "📏",
+   "colour": "#0FA3A3",
+   "tags": [
+    "sensors"
+   ],
+   "name": {
+    "en": "Distance sensor",
+    "he": "חיישן מרחק",
+    "ar": "حساس المسافة",
+    "es": "Sensor de distancia"
+   },
+   "description": {
+    "en": "Ultrasonic sensor (HC-SR04 at 3V, RCWL-1601). A sensor with one signal wire: choose the same pin for TRIG and ECHO.",
+    "he": "חיישן על-קולי (HC-SR04 שעובד ב-3V, ‏RCWL-1601). לחיישן עם חוט אות אחד בוחרים אותה יציאה ל-TRIG ול-ECHO.",
+    "ar": "حساس بالموجات فوق الصوتية (HC-SR04 الذي يعمل بـ 3V، RCWL-1601). لحساس بسلك إشارة واحد اختاروا المنفذ نفسه لـ TRIG و ECHO.",
+    "es": "Sensor ultrasónico (HC-SR04 de 3V, RCWL-1601). Si el sensor tiene un solo cable de señal, elige el mismo pin para TRIG y ECHO."
+   },
+   "helper": "import machine\ndef _sonar(t, e):\n  t.write_digital(0)\n  t.write_digital(1)\n  t.write_digital(0)\n  d = machine.time_pulse_us(e, 1, 25000)\n  if d < 0:\n    return 0\n  return d * 10 // 582\n",
+   "sim": "import simjs as _xj\ndef _sonar(t, e):\n  return int(_xj.extget('sonar.dist', 'P' + str(e._n)))\n",
+   "parts": {
+    "dist": {
+     "kind": "slider",
+     "min": 0,
+     "max": 300,
+     "value": 30,
+     "unit": "cm",
+     "label": {
+      "en": "Distance",
+      "he": "מרחק",
+      "ar": "المسافة",
+      "es": "Distancia"
+     }
+    }
+   },
+   "blocks": [
+    {
+     "id": "cm",
+     "kind": "reporter",
+     "text": {
+      "en": "distance (cm) TRIG %1 ECHO %2",
+      "he": "מרחק (ס״מ) TRIG %1 ECHO %2",
+      "ar": "المسافة (سم) TRIG %1 ECHO %2",
+      "es": "distancia (cm) TRIG %1 ECHO %2"
+     },
+     "args": [
+      {
+       "name": "T",
+       "type": "pin",
+       "default": "pin1"
+      },
+      {
+       "name": "E",
+       "type": "pin",
+       "default": "pin2"
+      }
+     ],
+     "code": "_sonar({T}, {E})",
+     "tip": {
+      "en": "0 means nothing was found in front of the sensor",
+      "he": "0 אומר שלא נמצא כלום מול החיישן",
+      "ar": "0 يعني أنه لم يوجد شيء أمام الحساس",
+      "es": "0 significa que no hay nada delante del sensor"
+     }
+    },
+    {
+     "id": "near",
+     "kind": "boolean",
+     "text": {
+      "en": "something closer than %1 cm? TRIG %2 ECHO %3",
+      "he": "יש משהו קרוב מ-%1 ס״מ? TRIG %2 ECHO %3",
+      "ar": "هل يوجد شيء أقرب من %1 سم؟ TRIG %2 ECHO %3",
+      "es": "¿algo a menos de %1 cm? TRIG %2 ECHO %3"
+     },
+     "args": [
+      {
+       "name": "D",
+       "type": "number",
+       "default": 10
+      },
+      {
+       "name": "T",
+       "type": "pin",
+       "default": "pin1"
+      },
+      {
+       "name": "E",
+       "type": "pin",
+       "default": "pin2"
+      }
+     ],
+     "code": "(0 < _sonar({T}, {E}) < {D})"
+    }
+   ]
+  },
+  {
+   "id": "servo",
+   "version": 1,
+   "icon": "⚙️",
+   "colour": "#E5732E",
+   "tags": [
+    "motors"
+   ],
+   "name": {
+    "en": "Servo motor",
+    "he": "מנוע סרוו",
+    "ar": "محرك سيرفو",
+    "es": "Servomotor"
+   },
+   "description": {
+    "en": "A servo turns to an angle from 0 to 180. A 360 servo spins at a speed. Connect the signal wire (orange) to a pin.",
+    "he": "סרוו מסתובב לזווית מ-0 עד 180. סרוו 360 מסתובב במהירות שבוחרים. מחברים את חוט האות (הכתום) ליציאה.",
+    "ar": "السيرفو يدور إلى زاوية من 0 إلى 180. سيرفو 360 يدور بسرعة تختارونها. صِلوا سلك الإشارة (البرتقالي) بمنفذ.",
+    "es": "Un servo gira a un ángulo de 0 a 180. Un servo 360 gira a la velocidad que elijas. Conecta el cable de señal (naranja) a un pin."
+   },
+   "helper": "def _servo(p, a):\n  a = max(0, min(180, int(a)))\n  p.set_analog_period(20)\n  p.write_analog(26 + a * 102 // 180)\ndef _servo_speed(p, s):\n  s = max(-100, min(100, int(s)))\n  _servo(p, 90 + s * 90 // 100)\ndef _servo_stop(p):\n  p.write_analog(0)\n",
+   "sim": "import simjs as _xj\ndef _servo(p, a):\n  _xj.extset('servo.arm', 'P' + str(p._n), max(0, min(180, int(a))))\ndef _servo_speed(p, s):\n  _xj.extset('servo.arm', 'P' + str(p._n), 's' + str(max(-100, min(100, int(s)))))\ndef _servo_stop(p):\n  _xj.extset('servo.arm', 'P' + str(p._n), 's0')\n",
+   "parts": {
+    "arm": {
+     "kind": "servo",
+     "label": {
+      "en": "Servo",
+      "he": "סרוו",
+      "ar": "سيرفو",
+      "es": "Servo"
+     }
+    }
+   },
+   "blocks": [
+    {
+     "id": "angle",
+     "kind": "statement",
+     "text": {
+      "en": "servo %1 to angle %2",
+      "he": "סרוו %1 לזווית %2",
+      "ar": "السيرفو %1 إلى الزاوية %2",
+      "es": "servo %1 al ángulo %2"
+     },
+     "args": [
+      {
+       "name": "PIN",
+       "type": "pin",
+       "default": "pin0"
+      },
+      {
+       "name": "A",
+       "type": "number",
+       "default": 90
+      }
+     ],
+     "code": "_servo({PIN}, {A})",
+     "tip": {
+      "en": "0 to 180 degrees. 90 is the middle",
+      "he": "0 עד 180 מעלות. 90 זה האמצע",
+      "ar": "من 0 إلى 180 درجة. 90 هي المنتصف",
+      "es": "De 0 a 180 grados. 90 es el centro"
+     }
+    },
+    {
+     "id": "speed",
+     "kind": "statement",
+     "text": {
+      "en": "360 servo %1 speed %2 (-100 to 100)",
+      "he": "סרוו 360 %1 מהירות %2 (‎-100 עד 100)",
+      "ar": "سيرفو 360 %1 السرعة %2 (‎-100 إلى 100)",
+      "es": "servo 360 %1 velocidad %2 (-100 a 100)"
+     },
+     "args": [
+      {
+       "name": "PIN",
+       "type": "pin",
+       "default": "pin0"
+      },
+      {
+       "name": "S",
+       "type": "number",
+       "default": 50
+      }
+     ],
+     "code": "_servo_speed({PIN}, {S})",
+     "tip": {
+      "en": "Minus turns the other way. 0 stops",
+      "he": "מינוס מסתובב לצד השני. 0 עוצר",
+      "ar": "السالب يدور في الاتجاه الآخر. 0 يوقف",
+      "es": "Negativo gira al otro lado. 0 lo para"
+     }
+    },
+    {
+     "id": "stop",
+     "kind": "statement",
+     "text": {
+      "en": "stop servo %1",
+      "he": "עצור סרוו %1",
+      "ar": "أوقف السيرفو %1",
+      "es": "parar servo %1"
+     },
+     "args": [
+      {
+       "name": "PIN",
+       "type": "pin",
+       "default": "pin0"
+      }
+     ],
+     "code": "_servo_stop({PIN})"
+    }
+   ]
+  },
+  {
+   "id": "oled",
+   "version": 1,
+   "icon": "🖥️",
+   "colour": "#3B5BDB",
+   "tags": [
+    "screens"
+   ],
+   "name": {
+    "en": "OLED screen",
+    "he": "מסך OLED",
+    "ar": "شاشة OLED",
+    "es": "Pantalla OLED"
+   },
+   "description": {
+    "en": "A small 128×64 screen (SSD1306, I2C). Connect SCL to P19 and SDA to P20, or use an expansion board. English letters and numbers.",
+    "he": "מסך קטן 128×64 ‏(SSD1306, ‏I2C). מחברים SCL ל-P19 ו-SDA ל-P20, או משתמשים בלוח הרחבה. אותיות באנגלית ומספרים.",
+    "ar": "شاشة صغيرة 128×64 ‏(SSD1306، I2C). صِلوا SCL بـ P19 و SDA بـ P20، أو استعملوا لوحة توسعة. حروف إنجليزية وأرقام.",
+    "es": "Una pantalla pequeña de 128×64 (SSD1306, I2C). Conecta SCL a P19 y SDA a P20, o usa una placa de expansión. Letras en inglés y números."
+   },
+   "helper": "from microbit import i2c\n_OK = [0]\ndef _oc(*c):\n  for x in c:\n    i2c.write(0x3C, bytes([0, x]))\ndef _ow(p, c, d):\n  _oc(0x21, c, 127, 0x22, p, 7)\n  for i in range(0, len(d), 32):\n    i2c.write(0x3C, bytes([0x40]) + bytes(d[i:i + 32]))\ndef _oled_init():\n  if _OK[0]:\n    return\n  _OK[0] = 1\n  _oc(0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0x8D, 0x14, 0x20, 0x00, 0xA1, 0xC8, 0xDA, 0x12, 0x81, 0xCF, 0xD9, 0xF1, 0xDB, 0x40, 0xA4, 0xA6, 0xAF)\n  _oled_clear()\ndef _oled_clear():\n  _oled_init()\n  for p in range(8):\n    _ow(p, 0, bytes(128))\ndef _oglyph(ch):\n  try:\n    return Image(ch)\n  except Exception:\n    return Image('?')\ndef _oled_text(s, l, c, pad):\n  _oled_init()\n  s = str(s)\n  l = max(1, min(8, int(l))) - 1\n  c = max(1, min(21, int(c))) - 1\n  s = s[:21 - c]\n  if pad:\n    s = s + ' ' * (21 - c - len(s))\n  d = bytearray(len(s) * 6)\n  for k in range(len(s)):\n    g = _oglyph(s[k])\n    for x in range(5):\n      b = 0\n      for y in range(5):\n        if g.get_pixel(x, y):\n          b |= 2 << y\n      d[k * 6 + x] = b\n  _ow(l, c * 6, d)\ndef _oled_big(s, l):\n  _oled_init()\n  s = str(s)[:10]\n  s = s + ' ' * (10 - len(s))\n  l = max(1, min(7, int(l))) - 1\n  lo = bytearray(120)\n  hi = bytearray(120)\n  for k in range(10):\n    g = _oglyph(s[k])\n    for x in range(5):\n      b = 0\n      for y in range(5):\n        if g.get_pixel(x, y):\n          b |= 3 << (y * 2 + 3)\n      for z in (0, 1):\n        lo[k * 12 + x * 2 + z] = b & 255\n        hi[k * 12 + x * 2 + z] = b >> 8\n  _ow(l, 0, lo)\n  _ow(l + 1, 0, hi)\ndef _oled_bar(v, l):\n  _oled_init()\n  l = max(1, min(8, int(l))) - 1\n  n = max(0, min(100, int(v))) * 126 // 100\n  d = bytearray(128)\n  d[0] = 0x7E\n  d[127] = 0x7E\n  for x in range(1, 127):\n    d[x] = 0x7E if x <= n else 0x42\n  _ow(l, 0, d)\n",
+   "sim": "import simjs as _xj\n_OK = [0]\ndef _oc(*c):\n  pass\ndef _ow(p, c, d):\n  _xj.extset('oled.screen', '', 'w|%d|%d|%s' % (p, c, ''.join(['%02x' % x for x in d])))\ndef _oled_init():\n  if _OK[0]:\n    return\n  _OK[0] = 1\n  _oc(0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0x8D, 0x14, 0x20, 0x00, 0xA1, 0xC8, 0xDA, 0x12, 0x81, 0xCF, 0xD9, 0xF1, 0xDB, 0x40, 0xA4, 0xA6, 0xAF)\n  _oled_clear()\ndef _oled_clear():\n  _oled_init()\n  for p in range(8):\n    _ow(p, 0, bytes(128))\ndef _oglyph(ch):\n  try:\n    return Image(ch)\n  except Exception:\n    return Image('?')\ndef _oled_text(s, l, c, pad):\n  _oled_init()\n  s = str(s)\n  l = max(1, min(8, int(l))) - 1\n  c = max(1, min(21, int(c))) - 1\n  s = s[:21 - c]\n  if pad:\n    s = s + ' ' * (21 - c - len(s))\n  d = bytearray(len(s) * 6)\n  for k in range(len(s)):\n    g = _oglyph(s[k])\n    for x in range(5):\n      b = 0\n      for y in range(5):\n        if g.get_pixel(x, y):\n          b |= 2 << y\n      d[k * 6 + x] = b\n  _ow(l, c * 6, d)\ndef _oled_big(s, l):\n  _oled_init()\n  s = str(s)[:10]\n  s = s + ' ' * (10 - len(s))\n  l = max(1, min(7, int(l))) - 1\n  lo = bytearray(120)\n  hi = bytearray(120)\n  for k in range(10):\n    g = _oglyph(s[k])\n    for x in range(5):\n      b = 0\n      for y in range(5):\n        if g.get_pixel(x, y):\n          b |= 3 << (y * 2 + 3)\n      for z in (0, 1):\n        lo[k * 12 + x * 2 + z] = b & 255\n        hi[k * 12 + x * 2 + z] = b >> 8\n  _ow(l, 0, lo)\n  _ow(l + 1, 0, hi)\ndef _oled_bar(v, l):\n  _oled_init()\n  l = max(1, min(8, int(l))) - 1\n  n = max(0, min(100, int(v))) * 126 // 100\n  d = bytearray(128)\n  d[0] = 0x7E\n  d[127] = 0x7E\n  for x in range(1, 127):\n    d[x] = 0x7E if x <= n else 0x42\n  _ow(l, 0, d)\n",
+   "parts": {
+    "screen": {
+     "kind": "screen",
+     "label": {
+      "en": "OLED screen",
+      "he": "מסך OLED",
+      "ar": "شاشة OLED",
+      "es": "Pantalla OLED"
+     }
+    }
+   },
+   "blocks": [
+    {
+     "id": "clear",
+     "kind": "statement",
+     "text": {
+      "en": "clear the OLED screen",
+      "he": "נקה את מסך ה-OLED",
+      "ar": "امسح شاشة OLED",
+      "es": "borrar la pantalla OLED"
+     },
+     "args": [],
+     "code": "_oled_clear()"
+    },
+    {
+     "id": "line",
+     "kind": "statement",
+     "text": {
+      "en": "OLED: write %1 on line %2",
+      "he": "OLED: כתוב %1 בשורה %2",
+      "ar": "OLED: اكتب %1 في السطر %2",
+      "es": "OLED: escribir %1 en la línea %2"
+     },
+     "args": [
+      {
+       "name": "S",
+       "type": "text",
+       "default": "Hello!"
+      },
+      {
+       "name": "L",
+       "type": "number",
+       "default": 1
+      }
+     ],
+     "code": "_oled_text({S}, {L}, 1, 1)",
+     "tip": {
+      "en": "Lines 1 to 8. The whole line is written again",
+      "he": "שורות 1 עד 8. כל השורה נכתבת מחדש",
+      "ar": "الأسطر من 1 إلى 8. يُكتب السطر كله من جديد",
+      "es": "Líneas 1 a 8. Se escribe toda la línea de nuevo"
+     }
+    },
+    {
+     "id": "at",
+     "kind": "statement",
+     "text": {
+      "en": "OLED: write %1 on line %2 at place %3",
+      "he": "OLED: כתוב %1 בשורה %2 במקום %3",
+      "ar": "OLED: اكتب %1 في السطر %2 في الموضع %3",
+      "es": "OLED: escribir %1 en la línea %2 en el lugar %3"
+     },
+     "args": [
+      {
+       "name": "S",
+       "type": "text",
+       "default": "A"
+      },
+      {
+       "name": "L",
+       "type": "number",
+       "default": 1
+      },
+      {
+       "name": "C",
+       "type": "number",
+       "default": 1
+      }
+     ],
+     "code": "_oled_text({S}, {L}, {C}, 0)",
+     "tip": {
+      "en": "Places 1 to 21 in each line",
+      "he": "מקומות 1 עד 21 בכל שורה",
+      "ar": "المواضع من 1 إلى 21 في كل سطر",
+      "es": "Lugares 1 a 21 en cada línea"
+     }
+    },
+    {
+     "id": "big",
+     "kind": "statement",
+     "text": {
+      "en": "OLED: write big %1 on line %2",
+      "he": "OLED: כתוב גדול %1 בשורה %2",
+      "ar": "OLED: اكتب كبيرًا %1 في السطر %2",
+      "es": "OLED: escribir grande %1 en la línea %2"
+     },
+     "args": [
+      {
+       "name": "S",
+       "type": "text",
+       "default": "123"
+      },
+      {
+       "name": "L",
+       "type": "number",
+       "default": 3
+      }
+     ],
+     "code": "_oled_big({S}, {L})",
+     "tip": {
+      "en": "Up to 10 letters. Uses two lines",
+      "he": "עד 10 אותיות. תופס שתי שורות",
+      "ar": "حتى 10 حروف. يأخذ سطرين",
+      "es": "Hasta 10 letras. Usa dos líneas"
+     }
+    },
+    {
+     "id": "bar",
+     "kind": "statement",
+     "text": {
+      "en": "OLED: bar %1 of 100 on line %2",
+      "he": "OLED: פס %1 מתוך 100 בשורה %2",
+      "ar": "OLED: شريط %1 من 100 في السطر %2",
+      "es": "OLED: barra %1 de 100 en la línea %2"
+     },
+     "args": [
+      {
+       "name": "V",
+       "type": "number",
+       "default": 50
+      },
+      {
+       "name": "L",
+       "type": "number",
+       "default": 8
+      }
+     ],
+     "code": "_oled_bar({V}, {L})"
+    }
+   ]
+  },
+  {
+   "id": "grove",
+   "version": 1,
+   "icon": "🔌",
+   "colour": "#2E9E6B",
+   "tags": [
+    "sensors",
+    "lights"
+   ],
+   "name": {
+    "en": "Simple parts",
+    "he": "רכיבים פשוטים",
+    "ar": "قطع بسيطة",
+    "es": "Piezas simples"
+   },
+   "description": {
+    "en": "Grove and similar parts on one pin: soil moisture, knob, motion sensor, button and LED.",
+    "he": "רכיבי Grove ודומים להם על יציאה אחת: לחות אדמה, כפתור סיבוב, חיישן תנועה, לחצן ונורה.",
+    "ar": "قطع Grove وما يشبهها على منفذ واحد: رطوبة التربة، مقبض دوّار، حساس حركة، زر ومصباح.",
+    "es": "Piezas Grove y parecidas en un pin: humedad del suelo, perilla, sensor de movimiento, botón y LED."
+   },
+   "helper": "def _g_moist(p):\n  return p.read_analog() * 100 // 1023\ndef _g_knob(p):\n  return p.read_analog() * 100 // 1023\ndef _g_motion(p):\n  return p.read_digital() == 1\ndef _g_btn(p):\n  return p.read_digital() == 1\ndef _g_led(p, s):\n  p.write_digital(s)\n",
+   "sim": "import simjs as _xj\ndef _g_moist(p):\n  return int(_xj.extget('grove.moist', 'P' + str(p._n)))\ndef _g_knob(p):\n  return int(_xj.extget('grove.knob', 'P' + str(p._n)))\ndef _g_motion(p):\n  return bool(_xj.extget('grove.motion', 'P' + str(p._n)))\ndef _g_btn(p):\n  return bool(_xj.extget('grove.btn', 'P' + str(p._n)))\ndef _g_led(p, s):\n  _xj.extset('grove.led', 'P' + str(p._n), 1 if s else 0)\n",
+   "parts": {
+    "moist": {
+     "kind": "slider",
+     "min": 0,
+     "max": 100,
+     "value": 50,
+     "unit": "%",
+     "label": {
+      "en": "Soil moisture",
+      "he": "לחות אדמה",
+      "ar": "رطوبة التربة",
+      "es": "Humedad del suelo"
+     }
+    },
+    "knob": {
+     "kind": "slider",
+     "min": 0,
+     "max": 100,
+     "value": 50,
+     "unit": "%",
+     "label": {
+      "en": "Knob",
+      "he": "כפתור סיבוב",
+      "ar": "مقبض دوّار",
+      "es": "Perilla"
+     }
+    },
+    "motion": {
+     "kind": "switch",
+     "label": {
+      "en": "Motion",
+      "he": "תנועה",
+      "ar": "حركة",
+      "es": "Movimiento"
+     }
+    },
+    "btn": {
+     "kind": "switch",
+     "label": {
+      "en": "Button",
+      "he": "לחצן",
+      "ar": "زر",
+      "es": "Botón"
+     }
+    },
+    "led": {
+     "kind": "lamp",
+     "colour": "#FF3B30",
+     "label": {
+      "en": "LED",
+      "he": "נורה",
+      "ar": "مصباح",
+      "es": "LED"
+     }
+    }
+   },
+   "blocks": [
+    {
+     "id": "moist",
+     "kind": "reporter",
+     "text": {
+      "en": "soil moisture (%) on %1",
+      "he": "לחות אדמה (%) ב-%1",
+      "ar": "رطوبة التربة (%) على %1",
+      "es": "humedad del suelo (%) en %1"
+     },
+     "args": [
+      {
+       "name": "P",
+       "type": "apin",
+       "default": "pin0"
+      }
+     ],
+     "code": "_g_moist({P})",
+     "tip": {
+      "en": "0 is dry, 100 is very wet",
+      "he": "0 יבש, 100 רטוב מאוד",
+      "ar": "0 جاف، 100 رطب جدًا",
+      "es": "0 es seco, 100 muy húmedo"
+     }
+    },
+    {
+     "id": "knob",
+     "kind": "reporter",
+     "text": {
+      "en": "knob (%) on %1",
+      "he": "כפתור סיבוב (%) ב-%1",
+      "ar": "المقبض الدوّار (%) على %1",
+      "es": "perilla (%) en %1"
+     },
+     "args": [
+      {
+       "name": "P",
+       "type": "apin",
+       "default": "pin1"
+      }
+     ],
+     "code": "_g_knob({P})"
+    },
+    {
+     "id": "motion",
+     "kind": "boolean",
+     "text": {
+      "en": "motion on %1?",
+      "he": "יש תנועה ב-%1?",
+      "ar": "هل توجد حركة على %1؟",
+      "es": "¿movimiento en %1?"
+     },
+     "args": [
+      {
+       "name": "P",
+       "type": "pin",
+       "default": "pin1"
+      }
+     ],
+     "code": "_g_motion({P})",
+     "tip": {
+      "en": "A PIR motion sensor",
+      "he": "חיישן תנועה PIR",
+      "ar": "حساس حركة PIR",
+      "es": "Un sensor de movimiento PIR"
+     }
+    },
+    {
+     "id": "btn",
+     "kind": "boolean",
+     "text": {
+      "en": "button on %1 pressed?",
+      "he": "הלחצן ב-%1 לחוץ?",
+      "ar": "هل الزر على %1 مضغوط؟",
+      "es": "¿botón en %1 pulsado?"
+     },
+     "args": [
+      {
+       "name": "P",
+       "type": "pin",
+       "default": "pin2"
+      }
+     ],
+     "code": "_g_btn({P})"
+    },
+    {
+     "id": "led",
+     "kind": "statement",
+     "text": {
+      "en": "LED on %1 %2",
+      "he": "נורה ב-%1 %2",
+      "ar": "المصباح على %1 %2",
+      "es": "LED en %1 %2"
+     },
+     "args": [
+      {
+       "name": "P",
+       "type": "pin",
+       "default": "pin0"
+      },
+      {
+       "name": "S",
+       "type": "dropdown",
+       "options": [
+        [
+         {
+          "en": "on",
+          "he": "דולקת",
+          "ar": "يضيء",
+          "es": "encendido"
+         },
+         "1"
+        ],
+        [
+         {
+          "en": "off",
+          "he": "כבויה",
+          "ar": "ينطفئ",
+          "es": "apagado"
+         },
+         "0"
+        ]
+       ]
+      }
+     ],
+     "code": "_g_led({P}, {S})"
+    }
+   ]
+  }
+ ]
+}
