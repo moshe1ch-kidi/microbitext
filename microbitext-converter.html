@@ -62,6 +62,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 .tip h3{margin:4px 0 6px;font-size:16px}
 .tip ul{margin:6px 0;padding-inline-start:20px}
 .tip li{margin:4px 0}
+.tip ul.libs{list-style:none;padding-inline-start:4px}
+.tip ul.libs button{padding:3px 10px;font-size:13px}
 .tip textarea{font-family:var(--f-ui)}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -510,6 +512,23 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       let full = n;
       let j = this.i;
       while (this.t[j] && this.t[j].v === '.' && this.t[j + 1] && this.t[j + 1].k === 'id') { full += '.' + this.t[j + 1].v; j += 2; }
+      /* a function or variable of another namespace (or a library), by its longest dotted name */
+      if (c.gnames) {
+        const parts = full.split('.');
+        for (let k = parts.length; k >= 2; k--) {
+          const nm = parts.slice(0, k).join('.');
+          if (c.gnames[nm]) { this.i += 2 * (k - 1); return {code: c.gnames[nm], fn: true}; }
+        }
+      }
+      /* a library that an adapter takes the place of */
+      if (c.adapterCalls && this.t[j] && this.t[j].v === '(' && c.adapterCalls[full] !== undefined) {
+        this.i = j;
+        const a = this.args().map(x => x.code);
+        const fn = c.adapterCalls[full];
+        this.uses.add('adapter');
+        this.warn.add('via ' + full.split('.')[0] + ' adapter');
+        return {code: fn ? fn + '(' + a.join(', ') + ')' : (a[0] || 'None'), call: full};
+      }
       if (this.t[j] && this.t[j].v === '(') {
         const api = this.api(full, j);
         if (api) return api;
@@ -609,6 +628,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       return null;
     }
     postfix(e) {
+      const c0 = this.ctx;
       for (;;) {
         const z = this.peek();
         if (!z) return e;
@@ -619,6 +639,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
           if (m === 'length' && !this.is('(')) { e = {code: 'len(' + e.code + ')'}; continue; }
           if (this.is('(')) {
             const a = this.args().map(x => x.code);
+            if (c0.adapterMethods && c0.adapterMethods[m]) {
+              this.uses.add('adapter');
+              e = {code: e.code + '.' + m + '(' + a.join(', ') + ')'}; continue;
+            }
             const MM = {
               push: () => e.code + '.append(' + a[0] + ')', pop: () => e.code + '.pop()', shift: () => e.code + '.pop(0)', unshift: () => e.code + '.insert(0, ' + a[0] + ')',
               indexOf: () => '_mk_index(' + e.code + ', ' + a[0] + ')', join: () => (a[0] || "','") + '.join([str(x) for x in ' + e.code + '])', slice: () => e.code + '[' + (a[0] || '') + ':' + (a[1] || '') + ']',
@@ -651,9 +675,12 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       return out.length ? out : [ind + 'pass'];
     }
     endStmt() { if (this.is(';')) this.i++; }
+    /* assigning a namespace variable inside a function needs "global" in Python */
     noteAssign(target) {
-      const m = /^(\w+)/.exec(target || '');
-      if (m && this.ctx.globalNames.has(m[1]) && target === m[1]) this.globals.add(m[1]);
+      const c = this.ctx;
+      let n = target || '';
+      if (c.pref && n.startsWith(c.pref)) n = n.slice(c.pref.length);
+      if (/^\w+$/.test(n) && c.globalNames.has(n) && !this.locals.has(n)) this.globals.add(n);
     }
     stmt(ind) {
       const outer = this.pre;
@@ -830,6 +857,176 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     i2cnum: "import ustruct\n_MKF = {'Int8LE': '<b', 'UInt8LE': '<B', 'Int16LE': '<h', 'UInt16LE': '<H', 'Int32LE': '<i', 'UInt32LE': '<I', 'Int8BE': '>b', 'UInt8BE': '>B', 'Int16BE': '>h', 'UInt16BE': '>H', 'Int32BE': '>i', 'UInt32BE': '>I', 'Float32LE': '<f', 'Float32BE': '>f'}\ndef _mk_i2cw(a, v, f, rep=False):\n  i2c.write(a, ustruct.pack(_MKF[f], int(v) if 'Float' not in f else v), repeat=rep)\ndef _mk_i2cr(a, f, rep=False):\n  return ustruct.unpack(_MKF[f], i2c.read(a, ustruct.calcsize(_MKF[f]), repeat=rep))[0]\ndef _mk_bset(b, f, o, v):\n  ustruct.pack_into(_MKF[f], b, o, int(v) if 'Float' not in f else v)\ndef _mk_bget(b, f, o):\n  return ustruct.unpack_from(_MKF[f], b, o)[0]",
     index: "def _mk_index(a, x):\n  try:\n    return a.index(x)\n  except ValueError:\n    return -1",
   };
+  /* Python versions of the light libraries many extensions use. Colours are numbers 0xRRGGBB, as in MakeCode */
+  const ADAPTER_PY = `import neopixel
+_MKNP = {}
+def _mk_send(buf, pin):
+  n = len(buf) // 3
+  s = _MKNP.get(pin)
+  if s is None or s[1] != n:
+    s = (neopixel.NeoPixel(pin, n), n)
+    _MKNP[pin] = s
+  for i in range(n):
+    s[0][i] = (buf[i * 3 + 1], buf[i * 3], buf[i * 3 + 2])
+  s[0].show()
+def _mk_noop(*a):
+  pass
+def _mk_rgb(r, g, b):
+  return ((int(r) & 255) << 16) | ((int(g) & 255) << 8) | (int(b) & 255)
+def _mk_hsl(h, s, l):
+  h = int(h) % 360
+  s = max(0, min(99, int(s)))
+  l = max(0, min(99, int(l)))
+  c = (((100 - abs(2 * l - 100)) * s) << 8) // 10000
+  h1 = h // 60
+  h2 = (h - h1 * 60) * 256 // 60
+  t = (h1 % 2 << 8) + h2 - 256
+  x = (c * (256 - abs(t))) >> 8
+  r = g = b = 0
+  if h1 == 0:
+    r, g = c, x
+  elif h1 == 1:
+    r, g = x, c
+  elif h1 == 2:
+    g, b = c, x
+  elif h1 == 3:
+    g, b = x, c
+  elif h1 == 4:
+    r, b = x, c
+  else:
+    r, b = c, x
+  m = ((l * 2 << 8) // 200) - (c >> 1)
+  return _mk_rgb(r + m, g + m, b + m)
+def _mk_wheel(p):
+  p = int(p) & 255
+  if p < 85:
+    return _mk_rgb(255 - p * 3, p * 3, 0)
+  if p < 170:
+    p -= 85
+    return _mk_rgb(0, 255 - p * 3, p * 3)
+  p -= 170
+  return _mk_rgb(p * 3, 0, 255 - p * 3)
+class _MkBand:
+  def __init__(self, pin, n):
+    self.pin = pin
+    self.n = int(n)
+    self.b = 40
+    self.buf = bytearray(self.n * 3)
+    pin.write_digital(0)
+  def setPixel(self, i, c):
+    i = int(i)
+    if 0 <= i < self.n:
+      c = int(c)
+      k = self.b & 255
+      self.buf[i * 3] = (((c >> 8) & 255) * k) >> 8
+      self.buf[i * 3 + 1] = (((c >> 16) & 255) * k) >> 8
+      self.buf[i * 3 + 2] = ((c & 255) * k) >> 8
+  def setBand(self, c):
+    for i in range(self.n):
+      self.setPixel(i, c)
+  def setBrightness(self, b):
+    self.b = int(b) & 255
+  def clearBand(self):
+    for i in range(len(self.buf)):
+      self.buf[i] = 0
+  def setRainbow(self):
+    for i in range(self.n):
+      self.setPixel(i, _mk_wheel(i * 256 // self.n))
+  def shiftBand(self):
+    for i in range(len(self.buf) - 1, 2, -1):
+      self.buf[i] = self.buf[i - 3]
+    self.buf[0] = self.buf[1] = self.buf[2] = 0
+  def rotateBand(self):
+    t = self.buf[-3:]
+    self.shiftBand()
+    self.buf[0], self.buf[1], self.buf[2] = t[0], t[1], t[2]
+  def updateBand(self):
+    _mk_send(self.buf, self.pin)
+class _MkStrip:
+  def __init__(self, pin, n, mode=1, parent=None, start=0):
+    self.pin = pin
+    self.n = int(n)
+    self.start = start
+    self.parent = parent
+    self.w = 0
+    self.bright = 255
+    self.buf = parent.buf if parent else bytearray(self.n * 3)
+  def _root(self):
+    return self.parent._root() if self.parent else self
+  def _set(self, k, c):
+    c = int(c)
+    br = self._root().bright
+    self.buf[k * 3] = (((c >> 8) & 255) * br) >> 8
+    self.buf[k * 3 + 1] = (((c >> 16) & 255) * br) >> 8
+    self.buf[k * 3 + 2] = ((c & 255) * br) >> 8
+  def setPixelColor(self, i, c):
+    i = int(i)
+    if 0 <= i < self.n:
+      self._set(self.start + i, c)
+  def setPixelWhiteLED(self, i, w):
+    pass
+  def showColor(self, c):
+    for i in range(self.n):
+      self._set(self.start + i, c)
+    self.show()
+  def showRainbow(self, h1=1, h2=360):
+    for i in range(self.n):
+      self._set(self.start + i, _mk_hsl(int(h1) + (int(h2) - int(h1)) * i // max(1, self.n), 100, 50))
+    self.show()
+  def showBarGraph(self, v, high):
+    high = max(1, abs(int(high)))
+    lit = min(self.n, abs(int(v)) * self.n // high)
+    for i in range(self.n):
+      self._set(self.start + i, _mk_hsl(120 - 120 * i // max(1, self.n - 1), 100, 50) if i < lit else 0)
+    self.show()
+  def setMatrixWidth(self, w):
+    self.w = int(w)
+  def setMatrixColor(self, x, y, c):
+    if self.w > 0 and 0 <= int(x) < self.w:
+      self.setPixelColor(int(y) * self.w + int(x), c)
+  def show(self):
+    r = self._root()
+    _mk_send(r.buf, r.pin)
+  def clear(self):
+    for k in range(self.start * 3, (self.start + self.n) * 3):
+      self.buf[k] = 0
+  def length(self):
+    return self.n
+  def setBrightness(self, b):
+    self._root().bright = max(0, min(255, int(b)))
+  def easeBrightness(self):
+    pass
+  def range(self, s, l):
+    s = max(0, int(s))
+    return _MkStrip(self.pin, max(0, min(int(l), self.n - s)), 1, self, self.start + s)
+  def _px(self):
+    return [bytes(self.buf[(self.start + i) * 3:(self.start + i) * 3 + 3]) for i in range(self.n)]
+  def _put(self, px):
+    for i in range(self.n):
+      k = (self.start + i) * 3
+      self.buf[k], self.buf[k + 1], self.buf[k + 2] = px[i][0], px[i][1], px[i][2]
+  def shift(self, off=1):
+    off = int(off)
+    px = self._px()
+    z = bytes(3)
+    px = ([z] * off + px)[:self.n] if off >= 0 else (px + [z] * -off)[-self.n:]
+    self._put(px)
+  def rotate(self, off=1):
+    px = self._px()
+    off = int(off) % max(1, self.n)
+    self._put(px[-off:] + px[:-off] if off else px)
+  def setPin(self, pin):
+    self._root().pin = pin
+  def power(self):
+    return 0`;
+  const ADAPTERS = {
+    fireled: {name: '4tronix FireLeds', ns: ['fireled'], calls: {'fireled.newBand': '_MkBand', 'fireled.sendBuffer': '_mk_send'},
+      methods: ['setBand', 'setPixel', 'setBrightness', 'clearBand', 'setRainbow', 'shiftBand', 'rotateBand', 'updateBand']},
+    neopixel: {name: 'MakeCode NeoPixel', ns: ['neopixel'], calls: {'neopixel.create': '_MkStrip', 'neopixel.rgb': '_mk_rgb', 'neopixel.colors': '', 'neopixel.hsl': '_mk_hsl'},
+      methods: ['showColor', 'showRainbow', 'showBarGraph', 'setPixelColor', 'setPixelWhiteLED', 'setMatrixWidth', 'setMatrixColor', 'show', 'clear', 'length', 'setBrightness', 'easeBrightness', 'range', 'shift', 'rotate', 'setPin', 'power']},
+    ws2812b: {name: 'WS2812B', ns: ['ws2812b'], calls: {'ws2812b.sendBuffer': '_mk_send', 'ws2812b.setBufferMode': '_mk_noop'}},
+    kitronik_ws2811: {name: 'Kitronik WS2811', ns: ['Kitronik_WS2811'], calls: {'Kitronik_WS2811.sendBuffer': '_mk_send', 'Kitronik_WS2811.setBufferMode': '_mk_noop'}},
+  };
   const IMPORTS = {machine: 'import machine', utime: 'import utime', math: 'import math', random: 'import random'};
 
   function sanitizeId(s) { const x = String(s || 'ext').toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^[^a-z]+/, '').slice(0, 20); return x || 'ext'; }
@@ -838,39 +1035,57 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     opts = opts || {};
     const enums = {}, namespaces = [];
     const classes = [];
+    /* files of a library the extension uses (opts.libFiles) give functions and enums, never blocks */
+    const libFiles = new Set(opts.libFiles || []);
+    const adapters = (opts.adapters || []).filter(a => ADAPTERS[a]);
+    const skipNs = new Set(adapters.flatMap(a => ADAPTERS[a].ns));
     for (const [fname, src] of Object.entries(files)) {
-      if (!/\.ts$/.test(fname) || /(^|\/)test\.ts$/.test(fname) || /\.d\.ts$/.test(fname) && !/enums/.test(fname)) continue;
+      if (!/\.ts$/.test(fname) || /(^|\/)tests?\.ts$/.test(fname) || /\.d\.ts$/.test(fname) && !/enums/.test(fname)) continue;
       const o = outline(src);
       Object.assign(enums, o.enums);
       if (o.classes) classes.push(...o.classes);
+      const lib = libFiles.has(fname);
       for (const ns of o.namespaces) {
+        if (skipNs.has(ns.name)) continue;   /* an adapter takes this library's place */
+        ns.lib = lib;
         const e = namespaces.find(z => z.name === ns.name);
-        if (e) { e.funcs.push(...ns.funcs); e.vars.push(...ns.vars); Object.assign(e.anno, ns.anno); e.classes = (e.classes || []).concat(ns.classes || []); } else namespaces.push(ns);
+        if (e) { e.funcs.push(...ns.funcs); e.vars.push(...ns.vars); Object.assign(e.anno, ns.anno); e.classes = (e.classes || []).concat(ns.classes || []); if (!lib) e.lib = false; } else namespaces.push(ns);
       }
     }
     /* the namespace with the most blocks is the extension */
-    const withBlocks = namespaces.map(ns => ({ns, n: ns.funcs.filter(f => f.anno.block && f.exported !== false).length})).filter(x => x.n).sort((a, b) => b.n - a.n);
+    const withBlocks = namespaces.filter(ns => !ns.lib).map(ns => ({ns, n: ns.funcs.filter(f => f.anno.block && f.exported !== false).length})).filter(x => x.n).sort((a, b) => b.n - a.n);
     if (!withBlocks.length) throw new Error('no blocks');
     const report = {namespaces: withBlocks.map(x => x.ns.name), classes, blocks: [], helpers: [], warnings: []};
     const main = withBlocks[0].ns;
-    const allNs = withBlocks.map(x => x.ns);
+    const allNs = withBlocks.map(x => x.ns).concat(namespaces.filter(ns => ns.lib && ns.funcs.length));
     const id = sanitizeId(opts.id || main.name.split('.').pop());
+    const nsPref = ns => '_' + id + '_' + (ns === main ? '' : sanitizeId(ns.name.split('.').pop()) + '_');
+    /* every function and variable of every namespace, by its full name, so one namespace can call another */
+    const gnames = {};
+    for (const ns of allNs) {
+      for (const f of ns.funcs) gnames[ns.name + '.' + f.name] = nsPref(ns) + f.name;
+      for (const v of ns.vars) { const n = v.toks[0] && v.toks[0].v; if (n) gnames[ns.name + '.' + n] = nsPref(ns) + n; }
+    }
+    const adapterCalls = Object.assign({}, ...adapters.map(a => ADAPTERS[a].calls));
+    const adapterMethods = {};
+    for (const a of adapters) for (const m of ADAPTERS[a].methods || []) adapterMethods[m] = a;
+    report.adapters = adapters;
     const L = opts.locales || {};
     const tr = key => { const o = {}; for (const [lang, d] of Object.entries(L)) if (d[key]) o[lang] = d[key]; return o; };
 
     const blocks = [], pyFuncs = [];
     const uses = new Set();
     for (const ns of allNs) {
-      const pref = '_' + id + '_' + (ns === main ? '' : sanitizeId(ns.name.split('.').pop()) + '_');
+      const pref = nsPref(ns);
       const funcNames = new Set(ns.funcs.map(f => f.name)), varNames = new Set();
       /* functions marked //% shim= run C++ on the micro:bit; their TypeScript body is only for the simulator */
       const shims = {};
-      for (const f of ns.funcs) if (f.anno.shim) shims[f.name] = f.anno.shim;
+      for (const f of ns.funcs) if (f.anno.shim && f.anno.shim !== 'TD_ID') shims[f.name] = f.anno.shim;
       const globalNames = new Set();
       const varLines = [];
       /* namespace variables */
       for (const v of ns.vars) {
-        const conv = new Conv({enums, nsName: ns.name, funcNames, varNames, params: new Set(), pinParams: new Set(), pref, globalNames, shims});
+        const conv = new Conv({enums, nsName: ns.name, funcNames, varNames, params: new Set(), pinParams: new Set(), pref, globalNames, shims, gnames, adapterCalls, adapterMethods});
         const t = v.toks;
         const names = [];
         try {
@@ -890,10 +1105,11 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       for (const f of ns.funcs) {
         const params = new Set(f.params.map(p => p.name));
         const pinParams = new Set(f.params.filter(p => /^(DigitalPin|AnalogPin|AnalogInPin|AnalogOutPin|AnalogReadWritePin|DigitalInOutPin)$/.test(p.type)).map(p => p.name));
-        const conv = new Conv({enums, nsName: ns.name, funcNames, varNames, params, pinParams, pref, globalNames, shims});
-        if (f.anno.shim) conv.fail.add('C++: ' + f.anno.shim);
+        const conv = new Conv({enums, nsName: ns.name, funcNames, varNames, params, pinParams, pref, globalNames, shims, gnames, adapterCalls, adapterMethods});
+        if (f.anno.shim && f.anno.shim !== 'TD_ID') conv.fail.add('C++: ' + f.anno.shim);
         let lines;
-        try {
+        if (f.anno.shim === 'TD_ID') lines = ['  return ' + (f.params[0] ? f.params[0].name : 'None')];   /* a picker block: it gives back its value */
+        else try {
           conv.run(f.body);
           lines = [];
           while (conv.peek()) lines.push(...conv.stmt('  '));
@@ -901,7 +1117,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         } catch (err) { conv.fail.add('could not read: ' + err.message); lines = ['  pass']; }
         /* parameters with defaults */
         const ps = f.params.map(p => {
-          if (p.def) { const c2 = new Conv({enums, nsName: ns.name, funcNames, varNames, params, pinParams, pref, globalNames}); try { c2.run(p.def); return p.name + '=' + c2.assign().code; } catch (e) { return p.name + '=None'; } }
+          if (p.def) { const c2 = new Conv({enums, nsName: ns.name, funcNames, varNames, params, pinParams, pref, globalNames, shims, gnames, adapterCalls, adapterMethods}); try { c2.run(p.def); return p.name + '=' + c2.assign().code; } catch (e) { return p.name + '=None'; } }
           return p.opt ? p.name + '=None' : p.name;
         });
         const usedGlobals = [...conv.globals].map(g => pref + g);
@@ -915,7 +1131,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 
         /* the block */
         const a = f.anno;
-        if (!a.block || a.blockHidden === 'true' || a.deprecated === 'true') continue;
+        if (ns.lib || !a.block || a.blockHidden === 'true' || a.deprecated === 'true') continue;
         const why = [];
         if (failed) why.push(...bad);
         const ret = f.ret.replace(/\s/g, '');
@@ -1001,7 +1217,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     }
     report.cpp = [...new Set(pyFuncs.filter(f => f.failed).flatMap(f => f.bad.filter(x => /^C\+\+: /.test(x)).map(x => x.slice(5))))];
     const head = [...uses].filter(u => IMPORTS[u]).map(u => IMPORTS[u]);
-    const extra = [...uses].filter(u => HELPERS[u]).map(u => HELPERS[u]);
+    const extra = [...uses].filter(u => HELPERS[u]).map(u => HELPERS[u]).concat(uses.has('adapter') ? [ADAPTER_PY] : []);
     const helper = head.concat(extra, pyFuncs.map(f => f.py)).join('\n');
     const na = main.anno;
     const name = na.block || main.name.split('.').pop();
@@ -1014,7 +1230,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     return {ext, report};
   }
 
-  root.MKCONV = {tokenize, outline, convert, blockText, hexColour};
+  root.MKCONV = {tokenize, outline, convert, blockText, hexColour, ADAPTERS};
   if (typeof module !== 'undefined') module.exports = root.MKCONV;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
@@ -1192,26 +1408,81 @@ function rawBase(u) {
   throw new Error('This is not a GitHub address');
 }
 async function getText(url) { const r = await fetch(url, {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status + ' ' + url); return r.text(); }
-async function readExtension(u) {
-  const base = rawBase(u);
-  const pxt = JSON.parse(await getText(base + '/pxt.json'));
+/* pxt.json as MakeCode reads it: it allows a comma before } and // comments */
+const pxtJson = t => JSON.parse(t.replace(/^\s*\/\/[^\n]*$/gm, '').replace(/,(\s*[}\]])/g, '$1'));
+/* the libraries every MakeCode micro:bit project has: nothing to do */
+const BUILTIN_LIBS = ['core', 'radio', 'microphone', 'bluetooth', 'devices', 'servo', 'datalogger', 'flashlog', 'settings', 'base'];
+const adapterOf = name => { const n = String(name).toLowerCase(); return Object.keys(MKCONV.ADAPTERS).find(k => k === n || MKCONV.ADAPTERS[k].ns.some(x => x.toLowerCase() === n)); };
+async function readPkg(base) {
+  const pxt = pxtJson(await getText(base + '/pxt.json'));
   const files = {};
-  for (const f of pxt.files || []) if (/\.ts$/.test(f) && !/test\.ts$/.test(f)) { try { files[f] = await getText(base + '/' + f); } catch (e) {} }
-  const cpp = (pxt.files || []).filter(f => /\.(cpp|h)$/.test(f));
+  for (const f of pxt.files || []) if (/\.ts$/.test(f) && !/tests?\.ts$/.test(f)) { try { files[f] = await getText(base + '/' + f); } catch (e) {} }
+  return {pxt, files, cpp: (pxt.files || []).filter(f => /\.(cpp|h|asm)$/.test(f))};
+}
+/* reads the extension and the libraries it uses (two levels deep) */
+async function readExtension(u, progress) {
+  const base = rawBase(u);
+  const main = await readPkg(base);
+  const pxt = main.pxt;
   const locales = {};
   const names = [...new Set([pxt.name, String(pxt.name || '').replace(/^pxt-/, '')])];
   for (const [lang, dirs] of [['he', ['he']], ['ar', ['ar']], ['es', ['es-ES', 'es']], ['zh-CN', ['zh-CN']], ['zh-TW', ['zh-TW']]]) {
     for (const d of dirs) { if (locales[lang]) break; for (const n of names) { try { locales[lang] = JSON.parse(await getText(base + '/_locales/' + d + '/' + n + '-strings.json')); break; } catch (e) {} } }
   }
-  const src = u.trim();
-  let r = MKCONV.convert(files, {locales, source: src, description: pxt.description});
+  const deps = [], seen = new Set();
+  const visit = async (pkgDeps, level, parent) => {
+    for (const [key, spec] of Object.entries(pkgDeps || {})) {
+      if (seen.has(key.toLowerCase())) continue;
+      seen.add(key.toLowerCase());
+      const d = {key, spec: String(spec), parent, files: {}, cpp: []};
+      d.adapter = adapterOf(key);
+      if (BUILTIN_LIBS.includes(key.toLowerCase()) && !/^github:/i.test(d.spec)) { d.kind = 'builtin'; deps.push(d); continue; }
+      if (/^github:/i.test(d.spec) || /^[\w-]+\/[\w.-]+/.test(d.spec)) {
+        try {
+          if (progress) progress('Reading the library ' + key + '…');
+          const pk = await readPkg(rawBase(d.spec));
+          for (const [f, t] of Object.entries(pk.files)) d.files[key + '/' + f] = t;
+          d.cpp = pk.cpp;
+          d.kind = d.adapter ? 'adapter' : 'read';
+          deps.push(d);
+          if (level < 2) await visit(pk.pxt.dependencies, level + 1, key);
+        } catch (e) { d.kind = d.adapter ? 'adapter' : 'missing'; d.error = e.message; deps.push(d); }
+      } else { d.kind = d.adapter ? 'adapter' : 'missing'; deps.push(d); }
+      d.on = d.kind === 'adapter';
+    }
+  };
+  await visit(pxt.dependencies, 1, null);
+  const source = {u: u.trim(), main, deps, locales, description: pxt.description};
   /* an id that the gallery already uses gets "_mk", so a converted extension never replaces another one */
   const taken = new Set(BUILTIN.extensions.map(e => e.id));
   try { const g = await readGallery(); if (g) g.extensions.forEach(e => taken.add(e.id)); } catch (e) {}
-  if (taken.has(r.ext.id)) r = MKCONV.convert(files, {locales, source: src, description: pxt.description, id: (r.ext.id.slice(0, 20) + '_mk')});
-  r.report.cppFiles = cpp;
-  r.report.langs = Object.keys(locales);
+  let r = convertFrom(source);
+  if (taken.has(r.ext.id)) { source.id = r.ext.id.slice(0, 20) + '_mk'; r = convertFrom(source); }
+  r.source = source;
   return r;
+}
+/* converts with the libraries and adapters chosen now */
+function convertFrom(src, adaptersOverride) {
+  const files = Object.assign({}, src.main.files);
+  const libFiles = [];
+  for (const d of src.deps) for (const [f, t] of Object.entries(d.files)) { files[f] = t; libFiles.push(f); }
+  const adapters = adaptersOverride || src.deps.filter(d => d.kind === 'adapter' && d.on).map(d => d.adapter);
+  const r = MKCONV.convert(files, {locales: src.locales, source: src.u, description: src.description, libFiles, adapters, id: src.id});
+  r.report.cppFiles = src.main.cpp.filter(f => /\.(cpp|h)$/.test(f));
+  r.report.langs = Object.keys(src.locales);
+  return r;
+}
+/* how many blocks each adapter saves: the same conversion without it */
+function adapterGains(src, r) {
+  const okCount = rr => rr.report.blocks.filter(b => b.status !== 'fail').length;
+  const now = okCount(r);
+  for (const d of src.deps) if (d.kind === 'adapter') {
+    const others = src.deps.filter(x => x.kind === 'adapter' && x.on && x !== d).map(x => x.adapter);
+    const withIt = okCount(convertFrom(src, others.concat([d.adapter])));
+    const without = okCount(convertFrom(src, others));
+    d.gain = withIt - without;
+  }
+  return now;
 }
 
 /* ---------- the editor ---------- */
@@ -1221,7 +1492,14 @@ $('go').onclick = async () => {
   msg('convMsg', '<span class="spin"></span> Reading the extension…');
   $('go').disabled = true;
   try {
-    const r = await readExtension(u);
+    const r = await readExtension(u, t => msg('convMsg', '<span class="spin"></span> ' + H(t)));
+    adapterGains(r.source, r);
+    useResult(r, u);
+  } catch (e) { msg('convMsg', 'Could not read the extension. ' + H(e.message === 'no blocks' ? 'It has no blocks.' : e.message), 'err'); }
+  $('go').disabled = false;
+};
+/* a converted extension goes into the editor */
+function useResult(r, u, keep) {
     const status = {}, notes = {};
     for (const b of r.report.blocks) { status[b.id] = b.status; notes[b.id] = b.notes; }
     /* a block the app would refuse is marked ❌ and left out */
@@ -1230,18 +1508,26 @@ $('go').onclick = async () => {
       try { EXTCHECK.clean(Object.assign({}, r.ext, {blocks: [b], helper: prune(r.ext.helper, [b]).py})); }
       catch (err) { status[b.id] = 'fail'; notes[b.id] = [whyBad(err.message)].concat(notes[b.id] || []); const rb = r.report.blocks.find(x => x.id === b.id); if (rb) rb.status = 'fail'; }
     }
-    cur = {ext: r.ext, report: r.report, status, notes, include: new Set(r.report.blocks.filter(b => b.status !== 'fail').map(b => b.id))};
+    const old = keep ? cur : null;
+    cur = {ext: r.ext, report: r.report, source: r.source, status, notes, include: new Set(r.report.blocks.filter(b => b.status !== 'fail').map(b => b.id))};
+    /* converting again (a library switched on or off) keeps what was already typed or translated */
+    if (old) {
+      syncFieldsTo(old.ext);
+      for (const k of ['name', 'description', 'icon', 'colour', 'tags']) cur.ext[k] = old.ext[k];
+      for (const b of cur.ext.blocks) { const ob = old.ext.blocks.find(x => x.id === b.id); if (ob) b.text = Object.assign({}, b.text, ob.text); }
+    }
     const missing = Object.keys(LANGS).filter(l => !r.report.langs.includes(l));
     let m = 'Read ' + r.report.blocks.length + ' blocks' + (r.report.langs.length ? ', with translations for: ' + r.report.langs.join(', ') : ', with no translations (the texts are in English)') + '.';
     if (missing.length) m += ' <a href="#tips">→ translating</a>';
     if (r.report.cppFiles.length) m += '<br>⚠️ The extension has C++ code (' + H(r.report.cppFiles.join(', ')) + '). Blocks that depend on it will not work. <a href="#tips">→ what you can do</a>';
+    const libs = r.source.deps.filter(d => d.kind !== 'builtin');
+    if (libs.length) m += '<br>🔌 It uses ' + libs.length + ' other ' + (libs.length > 1 ? 'libraries' : 'library') + ': ' + libs.map(d => H(d.key)).join(', ') + '. <a href="#tips">→ libraries</a>';
     msg('convMsg', m, 'ok');
     cur.url = u.trim();
     fill();
-    if (missing.length) autoTranslate(true);
-  } catch (e) { msg('convMsg', 'Could not read the extension. ' + H(e.message === 'no blocks' ? 'It has no blocks.' : e.message), 'err'); }
-  $('go').disabled = false;
-};
+    const stillMissing = Object.keys(LANGS).some(l => cur.ext.blocks.some(b => !asObj(b.text)[l]));
+    if (stillMissing) autoTranslate(true);
+}
 $('openFile').onchange = async ev => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
   try {
@@ -1345,6 +1631,25 @@ function tips() {
       'You can also copy the texts, paste them into Claude or Google Translate, and paste the answer here:</p>' +
       '<textarea id="trPaste" rows="4" placeholder="1 | Hebrew | Arabic | Spanish | Simplified Chinese | Traditional Chinese"></textarea><div class="row"><button id="trApply">📥 Use the translation</button></div><div id="trMsg"></div></div>';
   }
+  /* the libraries the extension uses */
+  const deps = cur.source ? cur.source.deps : [];
+  if (deps.length) {
+    const row = (d, i) => {
+      const k = d.kind;
+      const label = '<b class="ltr">' + H(d.key) + '</b>' + (d.parent ? ' <span class="muted">(used by ' + H(d.parent) + ')</span>' : '');
+      if (k === 'builtin') return '<li>✓ ' + label + ' — part of MicroPython, nothing to do</li>';
+      if (k === 'adapter') return '<li><label><input type="checkbox" class="libAd" data-i="' + i + '"' + (d.on ? ' checked' : '') + '> ' + label + ' — use the built-in MicroPython version (' +
+        H(MKCONV.ADAPTERS[d.adapter].name) + ')' + (d.gain ? ' <b>+' + d.gain + ' blocks</b>' : '') + '</label></li>';
+      if (k === 'read') {
+        const cls = Object.values(d.files).some(t => /\bclass\s+\w+/.test(t)), cpp = d.cpp.some(f => /\.(cpp|asm)$/.test(f));
+        return '<li>📖 ' + label + ' — its code was read and converted with the extension' +
+          (cls || cpp ? '. Parts of it are written as ' + [cls ? 'objects (classes)' : '', cpp ? 'C++' : ''].filter(Boolean).join(' and ') + ', so blocks that use them may stay ❌ <button class="libAsk" data-i="' + i + '">📋 Ask for an adapter</button>' : '') + '</li>';
+      }
+      return '<li>✕ ' + label + ' — not available' + (d.error ? ' (could not read it)' : '') + ' <button class="libAsk" data-i="' + i + '">📋 Ask for it</button></li>';
+    };
+    h += '<div class="tip"><h3>🔌 Libraries this extension uses</h3><ul class="libs">' + deps.map(row).join('') + '</ul>' +
+      (deps.some(d => d.kind === 'adapter') ? '<p class="muted">Switching an adapter on or off converts the extension again. Texts you already translated stay.</p>' : '') + '<div id="libMsg"></div></div>';
+  }
   /* C++ */
   const cppFns = rep ? rep.cpp || [] : [];
   const cppFiles = rep ? rep.cppFiles || [] : [];
@@ -1361,6 +1666,18 @@ function tips() {
   box.classList.toggle('hide', !h);
   msg('tipsMsg', '');
   if ($('trAuto')) $('trAuto').onclick = () => autoTranslate(false);
+  box.querySelectorAll('.libAd').forEach(cb => cb.onchange = () => {
+    const d = cur.source.deps[+cb.dataset.i];
+    d.on = cb.checked;
+    try { const r = convertFrom(cur.source); r.source = cur.source; adapterGains(cur.source, r); useResult(r, cur.url, true); msg('tipsMsg', (d.on ? 'Using' : 'Not using') + ' the ' + d.key + ' adapter. Converted again.', 'ok'); }
+    catch (e) { msg('tipsMsg', 'Could not convert again: ' + H(e.message), 'err'); }
+  });
+  box.querySelectorAll('.libAsk').forEach(bt => bt.onclick = () => {
+    const d = cur.source.deps[+bt.dataset.i];
+    const users = cur.report.blocks.filter(b => b.status === 'fail').map(b => b.name.split('.').pop());
+    copyText('Could you add an adapter to the microbitext converter for the MakeCode library "' + d.key + '" (' + d.spec + ')? The extension ' + (cur.url || '') +
+      ' uses it. Blocks that are not converted now: ' + users.join(', ') + '.', 'libMsg', 'The request is copied. Paste it into a chat with Claude.');
+  });
   if ($('trCopy')) $('trCopy').onclick = copyForTranslation;
   if ($('trApply')) $('trApply').onclick = applyPasted;
   if ($('cppAsk')) $('cppAsk').onclick = () => {
@@ -1377,8 +1694,8 @@ function copyText(t, where, ok) {
   function fallback() { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) { msg(where, 'Could not copy', 'err'); } a.remove(); }
 }
 /* what is typed in the fields goes back into the extension, so a new fill() keeps it */
-function syncFields() {
-  const e = cur.ext;
+function syncFields() { syncFieldsTo(cur.ext); }
+function syncFieldsTo(e) {
   e.name = asObj(e.name); e.description = asObj(e.description);
   for (const [id, l] of [['nHe', 'he'], ['nEn', 'en'], ['nAr', 'ar'], ['nEs', 'es']]) { const v = $(id).value.trim(); if (v) e.name[l] = v; else delete e.name[l]; }
   for (const [id, l] of [['dHe', 'he'], ['dEn', 'en']]) { const v = $(id).value.trim(); if (v) e.description[l] = v; else delete e.description[l]; }
