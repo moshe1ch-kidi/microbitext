@@ -66,6 +66,15 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 .rv{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
 .rv h4{margin:0 0 6px;display:flex;gap:8px;align-items:center}
 .rv .rb{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:14px}
+.vd{border-radius:14px;padding:14px 16px;margin-top:12px;border:2px solid}
+.vd.good{border-color:#2f9e44;background:#ebfbee}
+.vd.part{border-color:#f08c00;background:#fff4e6}
+.vd.hard{border-color:#e03131;background:#fff5f5}
+.vd h3{margin:0 0 8px;font-size:18px}
+.vd ul{margin:6px 0 10px;padding-inline-start:22px}
+.vd li{margin:4px 0}
+.vd .rec{font-weight:600;margin:8px 0}
+.vd pre{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;max-height:180px;overflow:auto}
 .swatch{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);padding:0}
 .hide{display:none!important}
 .tip{border-inline-start:4px solid var(--accent);padding:4px 14px;margin:6px 0 14px}
@@ -115,6 +124,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         </div>
         <p class="muted" style="margin:8px 0 0">Paste the address of a GitHub repository, or a line from pxt.json such as <span class="ltr">github:dfrobot/pxt-maqueen#v1.7.17</span>. The converter reads the blocks, the translations and the code, and translates the texts to Hebrew, Arabic, Spanish and Chinese.</p>
         <div id="convMsg"></div>
+        <div id="verdict"></div>
         <div id="convMsg2"></div>
       </div>
       <div id="editor" class="hide">
@@ -1586,9 +1596,86 @@ $('go').onclick = async () => {
     const r = await readExtension(u, t => msg('convMsg', '<span class="spin"></span> ' + H(t)));
     adapterGains(r.source, r);
     useResult(r, u);
-  } catch (e) { msg('convMsg', 'Could not read the extension. ' + H(e.message === 'no blocks' ? 'It has no blocks.' : e.message), 'err'); }
+  } catch (e) {
+    msg('convMsg', 'Could not read the extension. ' + H(e.message === 'no blocks' ? 'It has no blocks.' : e.message), 'err');
+    if (/^404\b|not found|Failed to fetch/i.test(e.message)) $('verdict').innerHTML = '<div class="vd part"><h3>🔗 The extension was not found</h3><div>Check the link: it should be the GitHub address of a MakeCode extension, for example https://github.com/elecfreaks/pxt-cutebot</div></div>';
+    else showVerdict(null, u, e.message === 'no blocks' ? 'The converter found no blocks in it.' : 'The converter could not read its code: ' + e.message);
+  }
   $('go').disabled = false;
 };
+/* ---------- how hard the conversion is, said at once, with a recommendation ---------- */
+const PROBLEMS = [
+  {k: 'cpp', re: /^C\+\+: |C\+\+/, t: 'C++ code', why: 'Parts of the extension are written in C++ for the micro:bit chip. MicroPython cannot run C++, so these parts must be rewritten by hand in Python.'},
+  {k: 'obj', re: /^\.\w+\(\)|returns [A-Z]\w*|new [A-Z]|\binstance\b|class/, t: 'objects and classes', why: 'The extension keeps its robot or device in an object (a class) and calls its methods. The converter reads plain functions only, so it cannot follow these calls.'},
+  {k: 'event', re: /event \(handler\)|onEvent|inBackground|arrow function|handler|=>/, t: '"when …" events and background tasks', why: 'Some blocks start code when something happens, or run code in the background. The app cannot make "when …" blocks from extensions yet.'},
+  {k: 'mod', re: /^(serial|music|control|bluetooth|radio|input|led|pins|game|images|storage)\.(?!onEvent|inBackground)\w+/, t: 'MakeCode features that MicroPython does not have', why: 'The code uses MakeCode functions (such as serial or sound settings) that have no direct match in MicroPython.'},
+  {k: 'args', re: /more than 8 inputs|options|too long/, t: 'blocks too big for the app', why: 'Some blocks have more inputs or options than the app allows.'},
+];
+function assess(r) {
+  const st = cur ? cur.status : {};
+  const all = r.report.blocks;
+  const n = {ok: 0, check: 0, fail: 0};
+  for (const b of all) n[st[b.id] || b.status]++;
+  const found = {};
+  let cascade = 0;
+  for (const b of all) {
+    if ((st[b.id] || b.status) !== 'fail') continue;
+    const notes = (cur && cur.notes[b.id]) || b.notes || [];
+    let hit = false;
+    for (const p of PROBLEMS) if (notes.some(x => p.re.test(x))) { (found[p.k] = found[p.k] || []).push(b.name.split('.').pop()); hit = true; }
+    if (!hit && notes.some(x => /^uses /.test(x))) cascade++;
+  }
+  if ((r.report.cppFiles || []).length && !found.cpp) found.cpp = [];
+  const libs = (r.source ? r.source.deps : []).filter(d => d.kind !== 'builtin');
+  const libRead = libs.filter(d => d.kind === 'read'), libMissing = libs.filter(d => d.kind === 'missing'), libAd = libs.filter(d => d.kind === 'adapter');
+  const total = all.length || 1, good = (n.ok + n.check) / total;
+  const level = good >= 0.8 && !found.obj ? 'good' : (good >= 0.4 ? 'part' : 'hard');
+  return {n, total, good, level, found, cascade, libRead, libMissing, libAd};
+}
+function showVerdict(r, u, error) {
+  const box = $('verdict');
+  if (!r && !error) { box.innerHTML = ''; return; }
+  let a, html;
+  if (error) {
+    a = {level: 'hard', n: {ok: 0, check: 0, fail: 0}, total: 0, found: {}, cascade: 0, libRead: [], libMissing: [], libAd: []};
+    html = '<h3>❌ This extension cannot be converted automatically</h3><p>' + H(error) + '</p>';
+  } else {
+    a = assess(r);
+    const pct = Math.round(a.good * 100);
+    html = '<h3>' + (a.level === 'good' ? '✅ Converts well' : a.level === 'part' ? '⚠️ Converts only in part' : '❌ Hard to convert automatically') +
+      ' — ' + (a.n.ok + a.n.check) + ' of ' + a.total + ' blocks work (' + pct + '%)</h3>';
+  }
+  const items = [];
+  for (const p of PROBLEMS) if (a.found[p.k]) {
+    const names = a.found[p.k];
+    if (p.k === 'cpp' && !names.length) { items.push('<li><b>C++ code</b> (' + H((r && r.report.cppFiles || []).join(', ')) + '): no block depends on it, so nothing is lost.</li>'); continue; }
+    items.push('<li><b>' + H(p.t) + '</b>' + (names.length ? ' (' + names.length + ' block' + (names.length > 1 ? 's' : '') + ': ' + H(names.slice(0, 6).join(', ')) + (names.length > 6 ? '…' : '') + ')' : '') + '. ' + H(p.why) + '</li>');
+  }
+  if (a.cascade) items.push('<li><b>' + a.cascade + ' more block' + (a.cascade > 1 ? 's</b> fail' : '</b> fails') + ' only because ' + (a.cascade > 1 ? 'they use' : 'it uses') + ' one of the parts above.</li>');
+  if (a.libMissing.length) items.push('<li><b>Libraries that could not be read:</b> ' + H(a.libMissing.map(d => d.key).join(', ')) + '. Blocks that need them will not work.</li>');
+  if (a.libRead.length) items.push('<li><b>Libraries converted from their code:</b> ' + H(a.libRead.map(d => d.key).join(', ')) + '. Libraries often hold the hardest parts (C++, objects), so check the blocks that use them.</li>');
+  if (a.libAd.length) items.push('<li><b>Libraries replaced by a ready adapter:</b> ' + H(a.libAd.map(d => d.key + (d.on ? '' : ' (off)')).join(', ')) + '.</li>');
+  if (items.length) html += '<div>' + (a.level === 'good' ? 'Things to know:' : 'What makes it hard:') + '</div><ul>' + items.join('') + '</ul>';
+  if (a.level === 'good') html += '<div class="rec">Recommendation: check the ⚠️ blocks, then publish.</div>';
+  else {
+    html += '<div class="rec">Recommendation: build this extension by hand' + (a.level === 'part' ? ' — or publish only the ✅ blocks now and build the rest by hand later' : '') + '.</div>' +
+      '<div>A manual build reads what the code really does and rewrites it simply in MicroPython, the way the "Robot" extension (14 robots) was made. Copy the request below and send it to Claude.</div>' +
+      '<div class="row" style="margin-top:8px"><button type="button" class="primary" id="vdCopy">📋 Copy the request for a manual build</button></div>';
+    const req = 'Please build a microbitext extension by hand (a manual build) from ' + (u || '').trim() + '\n' +
+      (error ? 'The converter could not convert it: ' + error + '\n' : 'The converter made ' + (a.n.ok + a.n.check) + ' of ' + a.total + ' blocks work.\n') +
+      PROBLEMS.filter(p => a.found[p.k] && a.found[p.k].length).map(p => '- ' + p.t + (a.found[p.k].length ? ': ' + a.found[p.k].join(', ') : '')).join('\n') + (PROBLEMS.some(p => a.found[p.k] && a.found[p.k].length) ? '\n' : '') +
+      (a.libMissing.length + a.libRead.length ? 'Libraries: ' + a.libMissing.concat(a.libRead).map(d => d.key).join(', ') + '\n' : '') +
+      'Include all the blocks, translations in 6 languages (en, he, ar, es, zh-CN, zh-TW), an icon for each block, and the simulator.';
+    html += '<pre id="vdReq">' + H(req) + '</pre>';
+  }
+  box.innerHTML = '<div class="vd ' + a.level + '">' + html + '</div>';
+  const c = $('vdCopy');
+  if (c) c.onclick = async () => {
+    const t = $('vdReq').textContent;
+    try { await navigator.clipboard.writeText(t); c.textContent = '✓ Copied'; }
+    catch (e) { const rg = document.createRange(); rg.selectNodeContents($('vdReq')); getSelection().removeAllRanges(); getSelection().addRange(rg); c.textContent = 'Selected: press Ctrl+C'; }
+  };
+}
 /* a converted extension goes into the editor */
 function useResult(r, u, keep) {
     const status = {}, notes = {};
@@ -1617,6 +1704,7 @@ function useResult(r, u, keep) {
     msg('convMsg', m, 'ok');
     cur.url = u.trim();
     fill();
+    showVerdict(r, u);
     const stillMissing = Object.keys(LANGS).some(l => cur.ext.blocks.some(b => !asObj(b.text)[l]));
     if (stillMissing) autoTranslate(true);
 }
@@ -1627,6 +1715,7 @@ $('openFile').onchange = async ev => {
     const r = EXTCHECK.unpack(obj);
     if (!r.ok.length) throw new Error(r.bad[0] || 'not a microbitext file');
     openExt(r.ok[0]);
+    showVerdict(null);
     msg('convMsg', 'Opened "' + H(tx(r.ok[0].name)) + '".' + (r.ok.length > 1 ? ' The file has ' + r.ok.length + ' extensions; the first one is open.' : ''), 'ok');
   } catch (e) { msg('convMsg', 'The file did not open: ' + H(e.message), 'err'); }
 };
