@@ -293,6 +293,9 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
    Each block gets a status: 'ok' (translated), 'check' (translated, worth a look), 'fail' (not translated). */
 (function (root) {
   'use strict';
+  /* a TypeScript name that is a Python word (from, in, is, lambda…) gets "_" */
+  const PY_WORDS = new Set(['from', 'in', 'is', 'not', 'and', 'or', 'lambda', 'def', 'pass', 'global', 'nonlocal', 'yield', 'with', 'as', 'del', 'assert', 'except', 'raise', 'import', 'class', 'elif', 'print', 'exec', 'None', 'True', 'False', 'async', 'await']);
+  function PYN(n) { return PY_WORDS.has(n) ? n + '_' : n; }
 
   /* ---------- tokens ---------- */
   function tokenize(src) {
@@ -579,7 +582,30 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         this.take(']');
         return {code: '[' + items.join(', ') + ']', arr: true};
       }
-      if (z.v === '{') { this.fail.add('object literal'); this.i = skipBalanced(this.t, this.i - 1, '{', '}') + 1; return {code: 'None'}; }
+      if (z.v === '{') {
+        /* an object literal becomes a Python dict: { [Motor.M1]: 4, name: 2, 'x': 3 } */
+        const start = this.i - 1, items = [];
+        let named = false;
+        try {
+          while (!this.is('}')) {
+            let key;
+            const q = this.peek();
+            if (q.v === '[') { this.i++; key = this.expr().code; this.take(']'); }
+            else if (q.k === 'str' || q.k === 'num') { this.i++; key = q.k === 'str' ? JSON.stringify(q.v) : q.v; }
+            else if (q.k === 'id' && this.peek(1) && this.peek(1).v === ':') { this.i++; key = JSON.stringify(q.v); named = true; }
+            else throw new Error('obj');
+            this.take(':');
+            items.push(key + ': ' + this.assign().code);
+            if (this.is(',')) this.i++;
+          }
+          this.take('}');
+          /* named fields (obj.name) would need a class in Python: those stay unconverted */
+          if (named) throw new Error('named');
+          return {code: '{' + items.join(', ') + '}'};
+        } catch (err) {
+          this.fail.add('object literal'); this.i = skipBalanced(this.t, start, '{', '}') + 1; return {code: 'None'};
+        }
+      }
       if (z.k === 'id') {
         if (z.v === 'true') return {code: 'True'};
         if (z.v === 'false') return {code: 'False'};
@@ -642,8 +668,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       if (c.shims && c.shims[n] && !this.locals.has(n)) this.fail.add('C++: ' + c.shims[n]);
       if (c.funcNames.has(n) && !this.locals.has(n)) return {code: c.pref + n, fn: true};
       if (c.varNames.has(n) && !this.locals.has(n)) return {code: c.pref + n, gv: n};
-      if (c.params.has(n)) return {code: n, pin: c.pinParams.has(n)};
-      if (this.locals.has(n)) return {code: n};
+      if (c.params.has(n)) return {code: PYN(n), pin: c.pinParams.has(n)};
+      if (this.locals.has(n)) return {code: PYN(n)};
       if (['Math', 'pins', 'basic', 'control', 'input', 'led', 'music', 'serial', 'radio', 'game', 'images', 'console', 'Buffer'].includes(n)) return {code: n, mod: n};
       this.warn.add('name ' + n);
       return {code: n};
@@ -685,6 +711,12 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         'basic.showNumber': () => 'display.scroll(str(' + A(0) + '))',
         'basic.showString': () => 'display.scroll(' + A(0) + ')',
         'basic.clearScreen': () => 'display.clear()',
+        'basic.showLeds': () => {   /* a picture drawn with # and . becomes an Image */
+          const raw = (a[0] && a[0].code || '').replace(/[^#.]/g, '');
+          if (raw.length !== 25) return 'display.clear()';
+          const rows = []; for (let r = 0; r < 5; r++) rows.push(raw.slice(r * 5, r * 5 + 5).replace(/#/g, '9').replace(/\./g, '0'));
+          return 'display.show(Image("' + rows.join(':') + '"))';
+        },
         'led.plot': () => 'display.set_pixel(' + A(0) + ', ' + A(1) + ', 9)',
         'led.unplot': () => 'display.set_pixel(' + A(0) + ', ' + A(1) + ', 0)',
         'led.enable': () => 'display.on() if ' + A(0) + ' else display.off()',
@@ -804,8 +836,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
             if (n === '[' || n === '{') { this.fail.add('destructuring'); while (this.peek() && !this.is(';')) this.i++; break; }
             this.locals.add(n);
             if (this.is(':')) { this.i++; this.typeTokens(); }
-            if (this.is('=')) { this.i++; const e = this.expr(); out.push(ind + n + ' = ' + e.code); }
-            else out.push(ind + n + ' = None');
+            if (this.is('=')) { this.i++; const e = this.expr(); out.push(ind + PYN(n) + ' = ' + e.code); }
+            else out.push(ind + PYN(n) + ' = None');
             if (this.is(',')) { this.i++; continue; }
             break;
           }
@@ -836,7 +868,29 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         if (z.v === 'continue') { this.i++; this.endStmt(); return [ind + 'continue']; }
         if (z.v === 'throw') { this.i++; const e = this.expr(); this.endStmt(); return [ind + 'raise RuntimeError(str(' + e.code + '))']; }
         if (z.v === 'try') { this.fail.add('try'); this.i++; const b = this.block(ind + '  '); const out = [ind + 'try:', ...b]; if (this.is('catch')) { this.i++; if (this.is('(')) this.i = skipBalanced(this.t, this.i, '(', ')') + 1; out.push(ind + 'except Exception:', ...this.block(ind + '  ')); } if (this.is('finally')) { this.i++; out.push(ind + 'finally:', ...this.block(ind + '  ')); } return out; }
-        if (z.v === 'function') { this.fail.add('function inside'); this.i++; while (this.peek() && !this.is('{')) this.i++; this.i = skipBalanced(this.t, this.i, '{', '}') + 1; return []; }
+        if (z.v === 'function') {
+          /* a function inside a function: Python has nested "def" too */
+          this.i++;
+          const nm = this.peek() && this.peek().k === 'id' ? this.take().v : null;
+          if (!nm || !this.is('(')) { this.fail.add('function inside'); while (this.peek() && !this.is('{')) this.i++; this.i = skipBalanced(this.t, this.i, '{', '}') + 1; return []; }
+          const pEnd = skipBalanced(this.t, this.i, '(', ')');
+          const ps = [];
+          let d = 0, expectName = true;
+          for (let k = this.i + 1; k < pEnd; k++) {
+            const q = this.t[k];
+            if (q.v === '(' || q.v === '[' || q.v === '{' || q.v === '<') d++;
+            else if (q.v === ')' || q.v === ']' || q.v === '}' || q.v === '>') d--;
+            else if (d === 0 && q.v === ',') expectName = true;
+            else if (d === 0 && expectName && q.k === 'id') { ps.push(q.v); expectName = false; }
+          }
+          this.i = pEnd + 1;
+          while (this.peek() && !this.is('{')) this.i++;   /* the return type */
+          this.locals.add(nm);
+          ps.forEach(x => this.locals.add(x));
+          const body = this.block(ind + '  ');
+          this.warn.add('function inside');
+          return [ind + 'def ' + PYN(nm) + '(' + ps.map(PYN).join(', ') + '):', ...body];
+        }
       }
       const e = this.assign();
       this.endStmt();
@@ -1218,8 +1272,8 @@ class _MkStrip:
         } catch (err) { conv.fail.add('could not read: ' + err.message); lines = ['  pass']; }
         /* parameters with defaults */
         const ps = f.params.map(p => {
-          if (p.def) { const c2 = new Conv({enums, nsName: ns.name, funcNames, varNames, params, pinParams, pref, globalNames, shims, gnames, adapterCalls, adapterMethods}); try { c2.run(p.def); return p.name + '=' + c2.assign().code; } catch (e) { return p.name + '=None'; } }
-          return p.opt ? p.name + '=None' : p.name;
+          if (p.def) { const c2 = new Conv({enums, nsName: ns.name, funcNames, varNames, params, pinParams, pref, globalNames, shims, gnames, adapterCalls, adapterMethods}); try { c2.run(p.def); return PYN(p.name) + '=' + c2.assign().code; } catch (e) { return PYN(p.name) + '=None'; } }
+          return p.opt ? PYN(p.name) + '=None' : PYN(p.name);
         });
         const usedGlobals = [...conv.globals].map(g => pref + g);
         const failed = conv.fail.size > 0;
@@ -1631,15 +1685,20 @@ function assess(r) {
   const libs = (r.source ? r.source.deps : []).filter(d => d.kind !== 'builtin');
   const libRead = libs.filter(d => d.kind === 'read'), libMissing = libs.filter(d => d.kind === 'missing'), libAd = libs.filter(d => d.kind === 'adapter');
   const total = all.length || 1, good = (n.ok + n.check) / total;
-  const level = good >= 0.8 && !found.obj ? 'good' : (good >= 0.4 ? 'part' : 'hard');
-  return {n, total, good, level, found, cascade, libRead, libMissing, libAd};
+  /* main blocks (the first one, start, motors, servos…): if one of them fails, "converts well" would mislead */
+  const KEY = /\b(motors?|servos?|init\w*|start|setup|begin|connect|drive|move|run|forward|backward)\b/i;
+  const keyFail = all.filter((b, i) => (st[b.id] || b.status) === 'fail' && (i === 0 || KEY.test(b.name.split('.').pop().replace(/([a-z])([A-Z])/g, '$1 $2') + ' ' + (asObj(b.block && b.block.text).en || ''))))
+    .map(b => b.name.split('.').pop());
+  let level = good >= 0.8 && !found.obj ? 'good' : (good >= 0.4 ? 'part' : 'hard');
+  if (level === 'good' && keyFail.length) level = 'part';
+  return {n, total, good, level, found, cascade, libRead, libMissing, libAd, keyFail};
 }
 function showVerdict(r, u, error) {
   const box = $('verdict');
   if (!r && !error) { box.innerHTML = ''; return; }
   let a, html;
   if (error) {
-    a = {level: 'hard', n: {ok: 0, check: 0, fail: 0}, total: 0, found: {}, cascade: 0, libRead: [], libMissing: [], libAd: []};
+    a = {level: 'hard', n: {ok: 0, check: 0, fail: 0}, total: 0, found: {}, cascade: 0, libRead: [], libMissing: [], libAd: [], keyFail: []};
     html = '<h3>❌ This extension cannot be converted automatically</h3><p>' + H(error) + '</p>';
   } else {
     a = assess(r);
@@ -1648,6 +1707,7 @@ function showVerdict(r, u, error) {
       ' — ' + (a.n.ok + a.n.check) + ' of ' + a.total + ' blocks work (' + pct + '%)</h3>';
   }
   const items = [];
+  if (a.keyFail && a.keyFail.length) items.push('<li><b>Main blocks failed:</b> ' + H(a.keyFail.join(', ')) + '. These are the blocks the extension is usually used for, so the extension is not really usable without them.</li>');
   for (const p of PROBLEMS) if (a.found[p.k]) {
     const names = a.found[p.k];
     if (p.k === 'cpp' && !names.length) { items.push('<li><b>C++ code</b> (' + H((r && r.report.cppFiles || []).join(', ')) + '): no block depends on it, so nothing is lost.</li>'); continue; }
@@ -1665,6 +1725,7 @@ function showVerdict(r, u, error) {
       '<div class="row" style="margin-top:8px"><button type="button" class="primary" id="vdCopy">📋 Copy the request for a manual build</button></div>';
     const req = 'Please build a microbitext extension by hand (a manual build) from ' + (u || '').trim() + '\n' +
       (error ? 'The converter could not convert it: ' + error + '\n' : 'The converter made ' + (a.n.ok + a.n.check) + ' of ' + a.total + ' blocks work.\n') +
+      (a.keyFail.length ? '- main blocks failed: ' + a.keyFail.join(', ') + '\n' : '') +
       PROBLEMS.filter(p => a.found[p.k] && a.found[p.k].length).map(p => '- ' + p.t + (a.found[p.k].length ? ': ' + a.found[p.k].join(', ') : '')).join('\n') + (PROBLEMS.some(p => a.found[p.k] && a.found[p.k].length) ? '\n' : '') +
       (a.libMissing.length + a.libRead.length ? 'Libraries: ' + a.libMissing.concat(a.libRead).map(d => d.key).join(', ') + '\n' : '') +
       'Include all the blocks, translations in 6 languages (en, he, ar, es, zh-CN, zh-TW), an icon for each block, and the simulator.';
